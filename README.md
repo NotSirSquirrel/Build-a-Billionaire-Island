@@ -86,6 +86,27 @@ and the server checks the price, level, area, gamepass and cooldown before chang
 
 Prices are starting points to test, not proven best-sellers.
 
+## Admin / testing tools
+
+Admins get a red **🛠 Admin** button under the menu, plus chat commands. You are an admin automatically:
+- in Studio playtests (everyone is), and
+- in live servers if you own the game (user-owned games).
+
+To add more admins (or if the game is owned by a group), put their Roblox user ids in `ADMIN_USER_IDS` at the top of `src/server/Systems/Admin.luau`. The server checks every command, so other players can't use them.
+
+| Chat command | What it does |
+|---|---|
+| `;cash 1m` | Give cash (k / m / b / t work) |
+| `;setcash 0` | Set cash to an exact amount |
+| `;max` | Max every business you can own |
+| `;zones` | Unlock all areas |
+| `;finish` | Finish all construction now |
+| `;house 7` | Set house stage (0–12) |
+| `;pets` / `;pet Shark` | Give all pets / one pet |
+| `;passes` | Pretend you own every gamepass (this session only) |
+| `;boost` | Add a 15 min 2x boost |
+| `;reset` | Wipe your save (keeps purchase receipts) |
+
 ## Balancing
 
 Everything is in `Config.luau`:

@@ -70,6 +70,23 @@ local function roll(egg): string
 	return egg.pets[#egg.pets].id
 end
 
+Pets.publish = publish
+
+-- Give a pet directly (admin testing). Returns false if the inventory is full.
+function Pets.give(player: Player, petId: string): boolean
+	local profile = PlayerData.get(player)
+	if not profile or not Config.PetsById[petId] or #profile.pets >= profile.petCapacity then
+		return false
+	end
+	local uid = tostring(profile.nextPetUid)
+	profile.nextPetUid += 1
+	table.insert(profile.pets, { uid = uid, id = petId })
+	if #profile.equipped < Pets.slots(player) then
+		table.insert(profile.equipped, uid)
+	end
+	return true
+end
+
 function Pets.hatch(player: Player, eggId: unknown)
 	if typeof(eggId) ~= "string" then
 		return

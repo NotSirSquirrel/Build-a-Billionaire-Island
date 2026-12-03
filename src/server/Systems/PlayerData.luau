@@ -190,6 +190,22 @@ local function onPlayerRemoving(player: Player)
 	dirty[player] = nil
 end
 
+-- Wipe a profile back to a brand-new player (admin testing). Keeps purchase
+-- receipts so Robux purchases can never be granted twice.
+function PlayerData.reset(player: Player)
+	local profile = profiles[player]
+	if not profile then
+		return
+	end
+	local receipts = profile.receipts
+	table.clear(profile)
+	for key, value in defaultProfile() do
+		profile[key] = value
+	end
+	profile.receipts = receipts
+	PlayerData.markDirty(player)
+end
+
 function PlayerData.get(player: Player)
 	return profiles[player]
 end

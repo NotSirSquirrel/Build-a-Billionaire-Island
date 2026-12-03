@@ -62,6 +62,13 @@ local function grantPass(player: Player, key: string)
 	end
 end
 
+-- Admin testing: grant a pass for this session only (not saved, not a purchase).
+function Monetization.debugGrant(player: Player, key: string)
+	if Config.GamePassesByKey[key] then
+		grantPass(player, key)
+	end
+end
+
 local function loadPasses(player: Player)
 	owned[player] = owned[player] or {}
 	for _, pass in Config.GamePasses do

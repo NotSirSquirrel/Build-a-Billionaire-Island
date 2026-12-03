@@ -11,6 +11,7 @@ return {
 	"Upgrade", -- (buildingId)
 	"UnlockZone", -- (zoneId)
 	"BuildHome",
+	"AdminCommand", -- (command, arg) - server checks the sender is an admin
 	"HatchEgg", -- (eggId)
 	"EquipPet", -- (uid)
 	"UnequipPet", -- (uid)

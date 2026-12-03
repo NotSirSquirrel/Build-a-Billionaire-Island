@@ -51,7 +51,7 @@ function HUD.start()
 		Name = "Menu",
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 12, 0.5, 0),
-		Size = UDim2.fromOffset(120, 360),
+		Size = UDim2.fromOffset(120, 420),
 		BackgroundTransparency = 1,
 		Parent = UI.root,
 	}, {
