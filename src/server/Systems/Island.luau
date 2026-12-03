@@ -184,10 +184,11 @@ local function renderZone(plot: Plot, zone)
 		Build.disc(model, top, zone.radius, 12, GRASS, Enum.Material.Grass)
 		if zone.id > 1 then
 			-- boardwalk joining this area to the starter island
-			local side = math.sign(zone.center.X)
+			local direction = zone.center.Unit
+			local junction = direction * (zone.center.Magnitude - zone.radius)
 			Build.part({
-				Size = Vector3.new(40, 1, 16),
-				CFrame = plot.origin * CFrame.new(side * (zone.center.X * side - zone.radius), -0.4, 0),
+				Size = Vector3.new(16, 1, 40),
+				CFrame = plot.origin * CFrame.lookAt(junction, junction + direction) * CFrame.new(0, -0.4, 0),
 				Color = Color3.fromRGB(160, 115, 70),
 				Material = Enum.Material.WoodPlanks,
 				Parent = model,

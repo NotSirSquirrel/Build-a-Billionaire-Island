@@ -32,6 +32,7 @@ local function snapshot(player: Player, profile)
 		boostUntil = profile.boostUntil,
 		likes = profile.likes,
 		netWorth = profile.netWorth,
+		totalEarned = profile.totalEarned,
 		serverTime = os.time(),
 		maxLevel = Config.MaxBuildingLevel,
 	}

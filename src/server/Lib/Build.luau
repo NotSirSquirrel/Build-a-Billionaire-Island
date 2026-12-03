@@ -293,6 +293,62 @@ function STYLE.mansion(model: Model, base: CFrame, def, level: number)
 	return floors * fh + 5
 end
 
+local function jet(model: Model, cf: CFrame, def)
+	local white, accent = def.color, def.accent
+	-- fuselage along local Z
+	Build.part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(26, 4, 4), CFrame = cf * CFrame.new(0, 3, 0) * CFrame.Angles(0, math.pi / 2, 0), Color = white, Material = Enum.Material.Metal, Parent = model })
+	Build.part({ Shape = Enum.PartType.Ball, Size = Vector3.new(4, 4, 4), CFrame = cf * CFrame.new(0, 3, -13), Color = white, Material = Enum.Material.Metal, Parent = model })
+	Build.part({ Size = Vector3.new(3, 1, 2), CFrame = cf * CFrame.new(0, 4.2, -11.5), Color = Color3.fromRGB(40, 60, 90), Material = Enum.Material.Glass, Parent = model })
+	-- wings, tail, stripe
+	Build.part({ ClassName = "WedgePart", Size = Vector3.new(24, 0.6, 7), CFrame = cf * CFrame.new(0, 2.4, 1), Color = white, Material = Enum.Material.Metal, Parent = model })
+	Build.part({ ClassName = "WedgePart", Size = Vector3.new(0.6, 6, 5), CFrame = cf * CFrame.new(0, 6.5, 11), Color = accent, Parent = model })
+	Build.part({ Size = Vector3.new(10, 0.5, 3), CFrame = cf * CFrame.new(0, 5, 12), Color = white, Material = Enum.Material.Metal, Parent = model })
+	Build.part({ Size = Vector3.new(4.1, 0.6, 22), CFrame = cf * CFrame.new(0, 3.6, 0), Color = accent, Material = Enum.Material.Neon, CanCollide = false, Parent = model })
+end
+
+function STYLE.jet(model: Model, base: CFrame, def, level: number)
+	-- runway with gold centre line
+	Build.part({ Size = Vector3.new(16, 0.3, 70), CFrame = base * CFrame.new(0, 0.15, -10), Color = Color3.fromRGB(50, 50, 55), Material = Enum.Material.Asphalt, Parent = model })
+	for i = 0, 5 do
+		Build.part({ Size = Vector3.new(0.6, 0.35, 5), CFrame = base * CFrame.new(0, 0.2, -40 + i * 12), Color = Color3.fromRGB(255, 210, 60), Material = Enum.Material.Neon, CanCollide = false, Parent = model })
+	end
+	-- hangar
+	local hangarHeight = 10 + level
+	Build.part({ Size = Vector3.new(4, hangarHeight, 22), CFrame = base * CFrame.new(-14, hangarHeight / 2, 12), Color = Color3.fromRGB(200, 205, 215), Material = Enum.Material.Metal, Parent = model })
+	Build.part({ Size = Vector3.new(30, 2, 24), CFrame = base * CFrame.new(-2, hangarHeight + 1, 12), Color = def.accent, Parent = model })
+	jet(model, base * CFrame.new(0, 0.3, -6) * CFrame.Angles(0, math.rad(10), 0), def)
+	if level >= 5 then
+		jet(model, base * CFrame.new(-2, 0.3, 14) * CFrame.Angles(0, math.rad(180), 0), def)
+	end
+	return hangarHeight + 3
+end
+
+function STYLE.yacht(model: Model, base: CFrame, def, level: number)
+	-- the pad is the dock; the yacht floats beside it, out at sea
+	local length = 44 + level * 3
+	local hull = base * CFrame.new(0, -5, -22)
+	Build.part({ Size = Vector3.new(length, 6, 13), CFrame = hull, Color = def.color, Parent = model })
+	Build.part({ ClassName = "WedgePart", Size = Vector3.new(13, 6, 12), CFrame = hull * CFrame.new(length / 2 + 6, 0, 0) * CFrame.Angles(0, math.pi / 2, 0), Color = def.color, Parent = model })
+	Build.part({ Size = Vector3.new(length + 0.2, 1.2, 13.2), CFrame = hull * CFrame.new(0, -1.5, 0), Color = def.accent, Parent = model })
+	local decks = 1 + level // 3
+	local top = 3
+	for d = 1, decks do
+		local deckLength = length * (0.75 - d * 0.1)
+		local deck = hull * CFrame.new(-length * 0.08 * d, 3 + (d - 0.5) * 4, 0)
+		Build.part({ Size = Vector3.new(deckLength, 4, 10 - d), CFrame = deck, Color = def.color, Parent = model })
+		Build.part({ Size = Vector3.new(deckLength + 0.2, 1.6, 10.2 - d), CFrame = deck * CFrame.new(0, 0.4, 0), Color = Color3.fromRGB(30, 40, 60), Material = Enum.Material.Glass, Reflectance = 0.3, CanCollide = false, Parent = model })
+		top = 3 + d * 4
+	end
+	-- helipad on the back deck once upgraded
+	if level >= 6 then
+		Build.disc(model, hull * CFrame.new(-length / 2 + 6, 3.4, 0), 5, 0.4, Color3.fromRGB(40, 40, 45), Enum.Material.Concrete)
+		Build.part({ Size = Vector3.new(4, 0.45, 0.8), CFrame = hull * CFrame.new(-length / 2 + 6, 3.45, 0), Color = Color3.fromRGB(255, 255, 255), CanCollide = false, Parent = model })
+	end
+	-- gangway from the dock
+	Build.part({ Size = Vector3.new(3, 0.5, 12), CFrame = base * CFrame.new(0, -1.5, -12) * CFrame.Angles(math.rad(-20), 0, 0), Color = Color3.fromRGB(200, 200, 205), Material = Enum.Material.Metal, Parent = model })
+	return top - 2
+end
+
 function Build.building(def, level: number, base: CFrame): (Model, number)
 	local model = Instance.new("Model")
 	model.Name = def.id

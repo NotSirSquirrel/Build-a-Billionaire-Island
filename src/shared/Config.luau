@@ -4,7 +4,7 @@
 
 local Config = {}
 
-Config.StartingCash = 100
+Config.StartingCash = 250
 Config.MaxBuildingLevel = 10
 Config.UpgradeCostGrowth = 1.65 -- cost multiplier per level
 Config.IncomeGrowth = 1.5 -- income multiplier per level
@@ -22,6 +22,7 @@ Config.Zones = {
 	{ id = 1, name = "Starter Beach", cost = 0, center = Vector3.new(0, 0, 0), radius = 95 },
 	{ id = 2, name = "Palm Bay", cost = 25000, center = Vector3.new(165, 0, 0), radius = 70 },
 	{ id = 3, name = "Millionaire Cove", cost = 1500000, center = Vector3.new(-165, 0, 0), radius = 70 },
+	{ id = 4, name = "Billionaire Bay", cost = 500000000, center = Vector3.new(0, 0, -165), radius = 70 },
 }
 
 ---------------------------------------------------------------------------
@@ -30,13 +31,13 @@ Config.Zones = {
 --        "mansion" = wide luxury villa
 ---------------------------------------------------------------------------
 Config.Buildings = {
-	{ id = "Lemonade", name = "Lemonade Stand", zone = 1, cost = 50, income = 2, style = "stand",
+	{ id = "Lemonade", name = "Lemonade Stand", zone = 1, cost = 50, income = 5, style = "stand",
 		color = Color3.fromRGB(255, 235, 90), accent = Color3.fromRGB(255, 120, 60), offset = Vector3.new(-50, 0, -35) },
-	{ id = "SurfShack", name = "Surf Shack", zone = 1, cost = 400, income = 8, style = "stand",
+	{ id = "SurfShack", name = "Surf Shack", zone = 1, cost = 300, income = 15, style = "stand",
 		color = Color3.fromRGB(80, 200, 255), accent = Color3.fromRGB(255, 255, 255), offset = Vector3.new(-18, 0, -55) },
-	{ id = "IceCream", name = "Ice Cream Parlor", zone = 1, cost = 2000, income = 25, style = "shop",
+	{ id = "IceCream", name = "Ice Cream Parlor", zone = 1, cost = 1500, income = 40, style = "shop",
 		color = Color3.fromRGB(255, 170, 210), accent = Color3.fromRGB(140, 90, 60), offset = Vector3.new(18, 0, -55) },
-	{ id = "Cafe", name = "Beach Cafe", zone = 1, cost = 8000, income = 70, style = "shop",
+	{ id = "Cafe", name = "Beach Cafe", zone = 1, cost = 6000, income = 110, style = "shop",
 		color = Color3.fromRGB(255, 180, 80), accent = Color3.fromRGB(120, 70, 40), offset = Vector3.new(50, 0, -35) },
 	{ id = "Souvenir", name = "Souvenir Shop", zone = 2, cost = 30000, income = 200, style = "shop",
 		color = Color3.fromRGB(120, 230, 160), accent = Color3.fromRGB(30, 120, 90), offset = Vector3.new(140, 0, -35) },
@@ -50,6 +51,13 @@ Config.Buildings = {
 		color = Color3.fromRGB(255, 200, 120), accent = Color3.fromRGB(200, 90, 40), offset = Vector3.new(-195, 0, -5) },
 	{ id = "Mansion", name = "Billionaire Mansion", zone = 3, cost = 35000000, income = 50000, style = "mansion",
 		color = Color3.fromRGB(255, 255, 255), accent = Color3.fromRGB(255, 200, 40), offset = Vector3.new(-150, 0, 35) },
+	-- Billionaire Bay: the real billionaire lifestyle
+	{ id = "Superyacht", name = "Superyacht", zone = 4, cost = 150000000, income = 180000, style = "yacht",
+		color = Color3.fromRGB(250, 250, 255), accent = Color3.fromRGB(30, 50, 110), offset = Vector3.new(0, 0, -245) },
+	{ id = "PrivateJet", name = "Private Jet Hangar", zone = 4, cost = 600000000, income = 550000, style = "jet",
+		color = Color3.fromRGB(235, 235, 240), accent = Color3.fromRGB(255, 190, 40), offset = Vector3.new(-42, 0, -170) },
+	{ id = "GoldMansion", name = "Gold Mega Mansion", zone = 4, cost = 2500000000, income = 1800000, style = "mansion",
+		color = Color3.fromRGB(255, 215, 80), accent = Color3.fromRGB(255, 255, 255), offset = Vector3.new(42, 0, -175) },
 	-- Exclusive buildings (need a gamepass)
 	{ id = "Casino", name = "Golden Casino", zone = 1, cost = 250000, income = 1500, style = "tower", pass = "PremiumBuildings",
 		color = Color3.fromRGB(255, 210, 60), accent = Color3.fromRGB(160, 40, 40), offset = Vector3.new(-60, 0, 20) },
@@ -81,6 +89,33 @@ function Config.buildTime(targetLevel: number, fastBuilder: boolean): number
 	end
 	return seconds
 end
+
+---------------------------------------------------------------------------
+-- Guide: the "what do I do next?" goals shown at the top of the screen.
+-- kind: "build" (building reaches level), "zone" (area unlocked), "pet" (own N pets)
+---------------------------------------------------------------------------
+Config.Guide = {
+	{ kind = "build", id = "Lemonade", level = 1, text = "Build your Lemonade Stand" },
+	{ kind = "collect", text = "Walk onto the gold pad to COLLECT your cash" },
+	{ kind = "build", id = "Lemonade", level = 3, text = "Upgrade the Lemonade Stand to level 3" },
+	{ kind = "build", id = "SurfShack", level = 1, text = "Build a Surf Shack" },
+	{ kind = "build", id = "IceCream", level = 1, text = "Build an Ice Cream Parlor" },
+	{ kind = "pet", count = 1, text = "Hatch a pet in the Pets menu (pets boost cash!)" },
+	{ kind = "build", id = "Cafe", level = 1, text = "Build the Beach Cafe" },
+	{ kind = "zone", id = 2, text = "Unlock Palm Bay" },
+	{ kind = "build", id = "Souvenir", level = 1, text = "Build a Souvenir Shop" },
+	{ kind = "build", id = "Seafood", level = 1, text = "Open a Seafood Restaurant" },
+	{ kind = "build", id = "Hotel", level = 1, text = "Build the Boutique Hotel" },
+	{ kind = "zone", id = 3, text = "Unlock Millionaire Cove" },
+	{ kind = "build", id = "Marina", level = 1, text = "Build the Yacht Marina" },
+	{ kind = "build", id = "Resort", level = 1, text = "Build the Luxury Resort" },
+	{ kind = "build", id = "Mansion", level = 1, text = "Build your Billionaire Mansion" },
+	{ kind = "zone", id = 4, text = "Unlock Billionaire Bay" },
+	{ kind = "build", id = "Superyacht", level = 1, text = "Buy a Superyacht" },
+	{ kind = "build", id = "PrivateJet", level = 1, text = "Buy a Private Jet" },
+	{ kind = "build", id = "GoldMansion", level = 1, text = "Build the Gold Mega Mansion" },
+	{ kind = "build", id = "GoldMansion", level = 10, text = "Max out the Gold Mega Mansion - you're a BILLIONAIRE!" },
+}
 
 ---------------------------------------------------------------------------
 -- Pets

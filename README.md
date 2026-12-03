@@ -12,8 +12,9 @@ don't need any models from Toolbox.
 
 | Feature | Details |
 | --- | --- |
-| Starter island + 2 unlockable areas | Starter Beach (free), Palm Bay ($25K), Millionaire Cove ($1.5M) |
-| 10 upgradeable buildings (+2 exclusive) | From Lemonade Stand to Billionaire Mansion, each up to level 10, with build timers. Golden Casino needs *Premium Buildings*; VIP Sky Lounge needs *VIP* |
+| Starter island + 3 unlockable areas | Starter Beach (free), Palm Bay ($25K), Millionaire Cove ($1.5M), Billionaire Bay ($500M) |
+| Guided goals | A goal bar and a glowing golden beam always show what to do next, from "Build your Lemonade Stand" to "Max out the Gold Mega Mansion" |
+| 13 upgradeable buildings (+2 exclusive) | From Lemonade Stand to Superyacht, Private Jet Hangar and Gold Mega Mansion, each up to level 10, with build timers. Golden Casino needs *Premium Buildings*; VIP Sky Lounge needs *VIP* |
 | 15 collectible pets | 5 rarities across 3 eggs. Pets follow you around and add to your cash multiplier |
 | 6 gamepasses | VIP Island, 2x Cash, Auto Collect, Premium Buildings, Extra Pet Slots, Fast Builder |
 | 6 developer products | 5K / 25K / 100K cash, 15-min 2x boost, Instant Building Upgrade, Pet Inventory Expansion |
@@ -95,6 +96,11 @@ Everything is in `Config.luau`:
 
 - **V2**: more islands/themes, trading, more pets, daily quests, seasonal events
 - **V3**: player competitions, more building types, exclusive island themes, more social features
+
+## Thumbnails & icon
+
+Ready-to-upload images are in `marketing/`: `thumbnail-1.png`, `thumbnail-2.png` (1920×1080) and `icon.png` (512×512).
+They're drawn in code. Edit `marketing/render.js` and run `node marketing/render.js` to regenerate them (needs Playwright).
 
 ## Thumbnail / icon tips
 

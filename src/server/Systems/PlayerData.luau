@@ -95,6 +95,9 @@ local function loadFromStore(userId: number)
 			return result
 		end
 		lastErr = if ok then "session locked by another server" else err
+		if not ok and RunService:IsStudio() then
+			break -- Studio without API access: fail fast and use a temporary profile
+		end
 		task.wait(attempt * 2)
 	end
 	return nil, lastErr
