@@ -34,8 +34,10 @@ local function isDone(step, data): boolean
 		return #data.pets >= step.count
 	elseif step.kind == "collect" then
 		return (data.totalEarned or 0) > 0
-	elseif step.kind == "home" then
-		return data.home.stage >= step.stage
+	elseif step.kind == "house" then
+		return data.home.level >= step.level
+	elseif step.kind == "item" then
+		return data.home.items[step.id] == true
 	end
 	return true
 end
@@ -61,10 +63,16 @@ local function costOf(step, data): number?
 		return Config.Zones[step.id].cost
 	elseif step.kind == "pet" then
 		return Config.Eggs[1].cost
-	elseif step.kind == "home" then
-		local nextStage = Config.HomeStages[data.home.stage + 1]
-		if nextStage and not data.home.readyAt then
-			return nextStage.cost
+	elseif step.kind == "house" then
+		local nextLevel = Config.HouseLevels[data.home.level + 1]
+		if nextLevel and not data.home.readyAt then
+			return nextLevel.cost
+		end
+	elseif step.kind == "item" then
+		local item = Config.EstateItemsById[step.id]
+		local busy = data.home.readyAt ~= nil and (item.time or 0) > 0
+		if item and not busy and Config.estateCanBuild(data.home, item) then
+			return item.cost
 		end
 	end
 	return nil
@@ -84,7 +92,7 @@ local function welcome()
 		"🏗️  <b>Build</b> businesses on the white pads (hold <b>E</b>)",
 		"💰  Businesses make money - step on the <b>gold COLLECT pad</b>",
 		"⬆️  <b>Upgrade</b> buildings to earn more, unlock new areas",
-		"🏠  Spend your money building your <b>dream house</b> (+10% income per stage)",
+		"🏡  Build your <b>dream estate</b> + furniture (every build boosts income)",
 		"🐾  Hatch <b>pets</b> to multiply your cash",
 		"🏆  Become the richest <b>BILLIONAIRE</b> in the server!",
 	}
@@ -241,13 +249,27 @@ function Guide.start()
 			target = zone and zone:FindFirstChild("UnlockSign") :: BasePart?
 		elseif step.kind == "collect" then
 			target = collectPad
-		elseif step.kind == "home" then
-			local house = island and island:FindFirstChild("House")
-			target = house and house:FindFirstChild("HouseSign") :: BasePart?
+		elseif step.kind == "house" or step.kind == "item" then
+			local estate = island and island:FindFirstChild("Estate")
+			local item = step.kind == "item" and Config.EstateItemsById[step.id]
+			if item and item.kind == "furniture" then
+				target = nil -- bought from the 🏡 Estate menu
+			elseif item then
+				local lot = estate and estate:FindFirstChild("Item_" .. step.id)
+				target = lot and lot:FindFirstChild("EstateSign") :: BasePart?
+			else
+				local house = estate and estate:FindFirstChild("House")
+				target = house and house:FindFirstChild("HouseSign") :: BasePart?
+			end
 		end
 
-		local state = if step.kind == "build" then data.buildings[step.id] elseif step.kind == "home" then data.home else nil
-		if state and state.readyAt then
+		local state = if step.kind == "build" then data.buildings[step.id] elseif step.kind == "house" or step.kind == "item" then data.home else nil
+		local estateItem = step.kind == "item" and Config.EstateItemsById[step.id]
+		if state == data.home and state.readyAt and step.kind == "item" and state.building ~= step.id then
+			hintLabel.Text = "🔨 Your builders are busy - ready in " .. Format.time(state.readyAt - State.serverNow())
+		elseif estateItem and estateItem.kind == "furniture" and cost and data.cash >= cost then
+			hintLabel.Text = "✅ You can afford it! Open the 🏡 Estate menu → Furniture"
+		elseif state and state.readyAt then
 			hintLabel.Text = "🔨 Building... ready in " .. Format.time(state.readyAt - State.serverNow())
 		elseif step.kind == "collect" then
 			hintLabel.Text = "Follow the golden beam! Your businesses have made " .. Format.money(data.uncollected)

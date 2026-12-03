@@ -35,7 +35,7 @@ local function defaultProfile()
 		uncollected = 0,
 		buildings = buildings,
 		zonesUnlocked = 1,
-		home = { stage = 0 }, -- { stage, readyAt? }
+		home = { level = 0, items = {} }, -- { level, items = {[id]=true}, building? = "House"|itemId, readyAt? }
 		pets = {}, -- array of { uid = string, id = petId }
 		equipped = {}, -- array of uids
 		nextPetUid = 1,
@@ -62,6 +62,28 @@ local function reconcile(data)
 			data.buildings[id] = building
 		end
 	end
+	-- old saves had a single 12-stage house: turn it into the estate
+	local home = data.home
+	if home.stage ~= nil then
+		local stage = home.stage + (if home.readyAt then 1 else 0)
+		local levels = { 0, 1, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5 }
+		local items = {}
+		local function give(id: string, fromStage: number)
+			if stage >= fromStage then
+				items[id] = true
+			end
+		end
+		give("Garden", 3)
+		give("Garage", 5)
+		give("Pool", 6)
+		give("Fountain", 8)
+		give("CarCollection", 9)
+		give("Helipad", 11)
+		give("Statue", 12)
+		data.home = { level = levels[math.clamp(stage, 0, 12) + 1], items = items }
+	end
+	data.home.items = data.home.items or {}
+	data.home.level = data.home.level or 0
 	data.schema = SCHEMA_VERSION
 	return data
 end

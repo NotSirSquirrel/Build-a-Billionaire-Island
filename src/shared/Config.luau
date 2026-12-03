@@ -91,61 +91,147 @@ function Config.buildTime(targetLevel: number, fastBuilder: boolean): number
 end
 
 ---------------------------------------------------------------------------
--- Your house: built in stages in the middle of the starter island.
--- Every finished stage adds HomeBonusPerStage to all income.
+-- Your estate: a huge private island behind the spawn. Upgrade the main
+-- house, build things all over the grounds and furnish the inside.
+-- Everything you finish adds to ALL income (see EstateBonus).
 ---------------------------------------------------------------------------
-Config.HomeBonusPerStage = 0.10
-Config.HomeStages = {
-	{ name = "Foundation", cost = 500, time = 0, description = "Clear the lot and pour the foundation" },
-	{ name = "Beach Cabin", cost = 3000, time = 8, description = "A cozy log cabin with a porch" },
-	{ name = "Front Garden", cost = 12000, time = 12, description = "Picket fence, flower beds, lanterns and palms" },
-	{ name = "Family House", cost = 50000, time = 15, description = "A two-storey beach house with a balcony" },
-	{ name = "Garage & Car", cost = 150000, time = 18, description = "A garage, driveway and your first sports car" },
-	{ name = "Swimming Pool", cost = 400000, time = 20, description = "Pool, sun loungers and a diving board" },
-	{ name = "Modern Villa", cost = 1500000, time = 25, description = "Glass walls, wood cladding and a roof terrace" },
-	{ name = "Infinity Pool & Gardens", cost = 5000000, time = 30, description = "Glowing pool, hedges, topiary and a fountain" },
-	{ name = "Supercar Collection", cost = 15000000, time = 35, description = "Three supercars on the driveway" },
-	{ name = "Billionaire Palace", cost = 60000000, time = 40, description = "Marble palace with a golden dome and towers" },
-	{ name = "Helipad & Helicopter", cost = 200000000, time = 45, description = "Your own helicopter on a raised helipad" },
-	{ name = "Golden Statue", cost = 1000000000, time = 60, description = "A solid gold statue of you, plus fireworks" },
+Config.EstateBonus = { house = 0.10, outdoor = 0.03, furniture = 0.02 }
+
+Config.HouseLevels = {
+	{ name = "Construction Site", cost = 500, time = 4, description = "Clear the land and pour the foundation" },
+	{ name = "Beach Cabin", cost = 5000, time = 10, description = "A cozy log cabin you can walk inside" },
+	{ name = "Family House", cost = 75000, time = 20, description = "Two floors, a balcony and a bigger living room" },
+	{ name = "Modern Villa", cost = 2000000, time = 35, description = "Glass walls, wood cladding and a roof terrace" },
+	{ name = "Billionaire Palace", cost = 100000000, time = 50, description = "Marble palace with a golden dome and towers" },
+	{ name = "Golden Palace", cost = 2500000000, time = 75, description = "Solid gold trim, a glowing dome and fireworks" },
 }
+
+-- kind "outdoor" = built on its own lot around the estate (pos = estate-local x/z)
+-- kind "furniture" = appears inside the main house
+-- house = main house level needed first, needs = another item needed first
+Config.EstateItems = {
+	-- outdoor
+	{ id = "Garden", kind = "outdoor", icon = "🌷", name = "Front Garden", cost = 2500, time = 6, house = 1, pos = Vector2.new(0, -8), description = "Picket fence, flower beds, lanterns and palms" },
+	{ id = "FirePit", kind = "outdoor", icon = "🔥", name = "Beach Fire Pit", cost = 6000, time = 8, house = 1, pos = Vector2.new(-17, -36), description = "Log benches around a crackling fire" },
+	{ id = "BBQ", kind = "outdoor", icon = "🍖", name = "BBQ Patio", cost = 15000, time = 10, house = 2, pos = Vector2.new(-20, -62), description = "A grill, picnic table and string lights" },
+	{ id = "Treehouse", kind = "outdoor", icon = "🌳", name = "Treehouse", cost = 35000, time = 12, house = 2, pos = Vector2.new(-76, -16), description = "A giant tree with a hut, ladder and rope swing" },
+	{ id = "Pool", kind = "outdoor", icon = "🏊", name = "Swimming Pool", cost = 90000, time = 15, house = 3, pos = Vector2.new(-46, 16), description = "Pool, loungers, umbrellas and a diving board" },
+	{ id = "Garage", kind = "outdoor", icon = "🚗", name = "Garage & Sports Car", cost = 200000, time = 18, house = 3, pos = Vector2.new(40, -34), description = "A two-car garage, driveway and a red sports car" },
+	{ id = "Basketball", kind = "outdoor", icon = "🏀", name = "Basketball Court", cost = 350000, time = 20, house = 3, pos = Vector2.new(40, 62), description = "Full court with hoops, lines and bleachers" },
+	{ id = "GuestHouse", kind = "outdoor", icon = "🏡", name = "Guest House", cost = 750000, time = 25, house = 3, pos = Vector2.new(-42, 50), description = "A cute cottage for your visitors" },
+	{ id = "Fountain", kind = "outdoor", icon = "⛲", name = "Grand Fountain", cost = 1500000, time = 25, house = 4, pos = Vector2.new(0, -55), description = "A marble fountain in the middle of your avenue" },
+	{ id = "Tennis", kind = "outdoor", icon = "🎾", name = "Tennis Court", cost = 3000000, time = 30, house = 4, pos = Vector2.new(52, 20), description = "A pro tennis court with a net and umpire chair" },
+	{ id = "Gym", kind = "outdoor", icon = "🏋️", name = "Home Gym", cost = 6000000, time = 30, house = 4, pos = Vector2.new(18, -72), description = "Glass gym with weights, treadmills and a boxing bag" },
+	{ id = "Greenhouse", kind = "outdoor", icon = "🪴", name = "Greenhouse", cost = 12000000, time = 35, house = 4, pos = Vector2.new(-14, 68), description = "A glass greenhouse full of exotic plants" },
+	{ id = "Boathouse", kind = "outdoor", icon = "🚤", name = "Boathouse & Jet Skis", cost = 25000000, time = 35, house = 4, pos = Vector2.new(96, -12), description = "Your own dock, boathouse and two jet skis" },
+	{ id = "HedgeMaze", kind = "outdoor", icon = "🌿", name = "Hedge Maze", cost = 50000000, time = 40, house = 4, pos = Vector2.new(-50, -42), description = "A real walk-through maze with a statue in the middle" },
+	{ id = "MiniGolf", kind = "outdoor", icon = "⛳", name = "Mini Golf", cost = 90000000, time = 40, house = 5, pos = Vector2.new(-46, -12), description = "Crazy golf with ramps, a windmill and flags" },
+	{ id = "Cinema", kind = "outdoor", icon = "🎬", name = "Private Cinema", cost = 160000000, time = 45, house = 5, pos = Vector2.new(-68, 45), description = "Your own movie theatre with a glowing marquee" },
+	{ id = "CarCollection", kind = "outdoor", icon = "🏎️", name = "Supercar Collection", cost = 300000000, time = 45, house = 5, needs = "Garage", pos = Vector2.new(42, -58), description = "A showroom lot full of supercars" },
+	{ id = "Helipad", kind = "outdoor", icon = "🚁", name = "Helipad & Helicopter", cost = 600000000, time = 50, house = 5, pos = Vector2.new(70, -32), description = "Your own helicopter on a raised helipad" },
+	{ id = "WaterSlide", kind = "outdoor", icon = "🛝", name = "Water Slide", cost = 1200000000, time = 55, house = 5, needs = "Pool", pos = Vector2.new(-68, 16), description = "A twisting slide that splashes into your pool" },
+	{ id = "Observatory", kind = "outdoor", icon = "🔭", name = "Observatory", cost = 2500000000, time = 60, house = 6, pos = Vector2.new(12, 70), description = "A domed tower with a giant telescope" },
+	{ id = "Statue", kind = "outdoor", icon = "🗽", name = "Golden Statue", cost = 5000000000, time = 75, house = 6, needs = "Fountain", pos = Vector2.new(0, -55), description = "A solid gold statue of you on the fountain, plus fireworks" },
+
+	-- furniture (inside the main house)
+	{ id = "Rug", kind = "furniture", icon = "🟥", name = "Cozy Rug & Coffee Table", cost = 1000, house = 2, description = "A soft rug with a little coffee table" },
+	{ id = "Sofa", kind = "furniture", icon = "🛋️", name = "Comfy Sofa", cost = 3000, house = 2, description = "A big sofa with cushions" },
+	{ id = "TV", kind = "furniture", icon = "📺", name = "Big Screen TV", cost = 8000, house = 2, description = "A giant TV on a stand" },
+	{ id = "Lamps", kind = "furniture", icon = "💡", name = "Floor Lamps", cost = 15000, house = 2, description = "Warm glowing lamps beside the sofa" },
+	{ id = "Bookshelf", kind = "furniture", icon = "📚", name = "Bookshelf", cost = 25000, house = 2, description = "A tall shelf full of colourful books" },
+	{ id = "Plants", kind = "furniture", icon = "🪴", name = "House Plants", cost = 40000, house = 2, description = "Big leafy plants in the corners" },
+	{ id = "Dining", kind = "furniture", icon = "🍽️", name = "Dining Table", cost = 100000, house = 3, description = "A long table with chairs and a fruit bowl" },
+	{ id = "Fireplace", kind = "furniture", icon = "🔥", name = "Fireplace", cost = 250000, house = 3, description = "A stone fireplace with a real fire" },
+	{ id = "Aquarium", kind = "furniture", icon = "🐠", name = "Aquarium", cost = 800000, house = 3, description = "A glowing fish tank with tropical fish" },
+	{ id = "Piano", kind = "furniture", icon = "🎹", name = "Grand Piano", cost = 2500000, house = 4, description = "A shiny black grand piano" },
+	{ id = "Arcade", kind = "furniture", icon = "🕹️", name = "Arcade Machines", cost = 7500000, house = 4, description = "Two glowing retro arcade cabinets" },
+	{ id = "Chandelier", kind = "furniture", icon = "✨", name = "Crystal Chandelier", cost = 20000000, house = 4, description = "A sparkling chandelier on the ceiling" },
+	{ id = "Art", kind = "furniture", icon = "🖼️", name = "Art Collection", cost = 60000000, house = 5, description = "Priceless paintings in golden frames" },
+	{ id = "Throne", kind = "furniture", icon = "👑", name = "Golden Throne", cost = 250000000, house = 5, description = "A throne fit for a billionaire" },
+	{ id = "CashVault", kind = "furniture", icon = "💰", name = "Pile of Cash", cost = 1000000000, house = 6, description = "Stacks of cash and gold bars, just because" },
+}
+Config.EstateItemsById = {}
+for _, item in Config.EstateItems do
+	Config.EstateItemsById[item.id] = item
+end
+
+-- Total income bonus from the estate (0.25 = +25%).
+function Config.estateBonus(home): number
+	local bonus = (home.level or 0) * Config.EstateBonus.house
+	for id in home.items or {} do
+		local item = Config.EstateItemsById[id]
+		if item then
+			bonus += Config.EstateBonus[item.kind]
+		end
+	end
+	return bonus
+end
+
+-- Things finished / things there are to build.
+function Config.estateProgress(home): (number, number)
+	local built = home.level or 0
+	for id in home.items or {} do
+		if Config.EstateItemsById[id] then
+			built += 1
+		end
+	end
+	return built, #Config.HouseLevels + #Config.EstateItems
+end
+
+-- Can this item be bought now? Returns (ok, reason if not).
+function Config.estateCanBuild(home, item): (boolean, string?)
+	if home.items[item.id] then
+		return false, "Already built"
+	end
+	if (home.level or 0) < item.house then
+		return false, "Needs " .. Config.HouseLevels[item.house].name
+	end
+	if item.needs and not home.items[item.needs] then
+		return false, "Needs " .. Config.EstateItemsById[item.needs].name
+	end
+	return true, nil
+end
 
 ---------------------------------------------------------------------------
 -- Guide: the "what do I do next?" goals shown at the top of the screen.
--- kind: "build" (building reaches level), "zone" (area unlocked), "pet" (own N pets)
+-- kind: "build" (building reaches level), "zone" (area unlocked), "pet" (own N pets),
+-- "house" (main house level), "item" (estate item built), "collect"
 ---------------------------------------------------------------------------
 Config.Guide = {
 	{ kind = "build", id = "Lemonade", level = 1, text = "Build your Lemonade Stand" },
 	{ kind = "collect", text = "Walk onto the gold pad to COLLECT your cash" },
-	{ kind = "home", stage = 1, text = "Start your house! Build the Foundation" },
+	{ kind = "house", level = 1, text = "Start your estate! Build the Construction Site" },
 	{ kind = "build", id = "Lemonade", level = 3, text = "Upgrade the Lemonade Stand to level 3" },
-	{ kind = "home", stage = 2, text = "Build your Beach Cabin" },
+	{ kind = "house", level = 2, text = "Build your Beach Cabin" },
 	{ kind = "build", id = "SurfShack", level = 1, text = "Build a Surf Shack" },
 	{ kind = "build", id = "IceCream", level = 1, text = "Build an Ice Cream Parlor" },
 	{ kind = "pet", count = 1, text = "Hatch a pet in the Pets menu (pets boost cash!)" },
 	{ kind = "build", id = "Cafe", level = 1, text = "Build the Beach Cafe" },
-	{ kind = "home", stage = 3, text = "Give your house a Front Garden" },
-	{ kind = "home", stage = 4, text = "Upgrade to a Family House" },
+	{ kind = "item", id = "Sofa", text = "Furnish your cabin: buy a Comfy Sofa (🏡 Estate menu)" },
+	{ kind = "item", id = "Garden", text = "Plant a Front Garden" },
+	{ kind = "house", level = 3, text = "Upgrade to a Family House" },
 	{ kind = "zone", id = 2, text = "Unlock Palm Bay" },
 	{ kind = "build", id = "Souvenir", level = 1, text = "Build a Souvenir Shop" },
 	{ kind = "build", id = "Seafood", level = 1, text = "Open a Seafood Restaurant" },
 	{ kind = "build", id = "Hotel", level = 1, text = "Build the Boutique Hotel" },
-	{ kind = "home", stage = 5, text = "Add a Garage & Car to your house" },
-	{ kind = "home", stage = 6, text = "Build a Swimming Pool" },
+	{ kind = "item", id = "Pool", text = "Build a Swimming Pool" },
+	{ kind = "item", id = "Garage", text = "Build a Garage & Sports Car" },
 	{ kind = "zone", id = 3, text = "Unlock Millionaire Cove" },
-	{ kind = "home", stage = 7, text = "Upgrade to a Modern Villa" },
+	{ kind = "item", id = "GuestHouse", text = "Build a Guest House" },
+	{ kind = "house", level = 4, text = "Upgrade to a Modern Villa" },
 	{ kind = "build", id = "Marina", level = 1, text = "Build the Yacht Marina" },
 	{ kind = "build", id = "Resort", level = 1, text = "Build the Luxury Resort" },
 	{ kind = "build", id = "Mansion", level = 1, text = "Build your Billionaire Mansion" },
-	{ kind = "home", stage = 8, text = "Add an Infinity Pool & Gardens" },
-	{ kind = "home", stage = 9, text = "Buy a Supercar Collection" },
-	{ kind = "home", stage = 10, text = "Upgrade to a Billionaire Palace" },
+	{ kind = "item", id = "Fountain", text = "Build the Grand Fountain" },
+	{ kind = "item", id = "Piano", text = "Put a Grand Piano in your villa" },
+	{ kind = "house", level = 5, text = "Upgrade to a Billionaire Palace" },
 	{ kind = "zone", id = 4, text = "Unlock Billionaire Bay" },
 	{ kind = "build", id = "Superyacht", level = 1, text = "Buy a Superyacht" },
 	{ kind = "build", id = "PrivateJet", level = 1, text = "Buy a Private Jet" },
-	{ kind = "home", stage = 11, text = "Land a Helicopter on your Helipad" },
+	{ kind = "item", id = "Helipad", text = "Land a Helicopter on your Helipad" },
 	{ kind = "build", id = "GoldMansion", level = 1, text = "Build the Gold Mega Mansion" },
-	{ kind = "home", stage = 12, text = "Build your Golden Statue" },
+	{ kind = "house", level = 6, text = "Turn it into a Golden Palace" },
+	{ kind = "item", id = "Statue", text = "Build your Golden Statue" },
 	{ kind = "build", id = "GoldMansion", level = 10, text = "Max out the Gold Mega Mansion - you're a BILLIONAIRE!" },
 }
 

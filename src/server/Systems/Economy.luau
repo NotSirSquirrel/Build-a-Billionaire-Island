@@ -31,7 +31,7 @@ function Economy.multiplier(player: Player): number
 		return 1
 	end
 	local mult = Pets.multiplier(player, profile)
-	mult *= 1 + Config.HomeBonusPerStage * profile.home.stage
+	mult *= 1 + Config.estateBonus(profile.home)
 	if Monetization.has(player, "DoubleCash") then
 		mult *= 2
 	end
@@ -106,38 +106,69 @@ function Economy.upgrade(player: Player, buildingId: unknown)
 	PlayerData.markDirty(player)
 end
 
-function Economy.buildHome(player: Player)
+local function bonusText(kind: string): string
+	return ("+%d%% income"):format(math.floor(Config.EstateBonus[kind] * 100 + 0.5))
+end
+
+-- id = "House" for the next main-house level, otherwise an estate item id.
+function Economy.buildEstate(player: Player, id: unknown)
+	if typeof(id) ~= "string" then
+		return
+	end
 	local profile = PlayerData.get(player)
 	if not profile then
 		return
 	end
 	local home = profile.home
-	local nextStage = Config.HomeStages[home.stage + 1]
-	if home.readyAt then
-		Net.notify(player, "Your house is already being built!", "error")
+	local name, cost, seconds, icon
+	if id == "House" then
+		local nextLevel = Config.HouseLevels[home.level + 1]
+		if not nextLevel then
+			Net.notify(player, "Your Golden Palace is complete - you're a true billionaire!", "info")
+			return
+		end
+		name, cost, seconds, icon = nextLevel.name, nextLevel.cost, nextLevel.time, "🏠"
+	else
+		local item = Config.EstateItemsById[id]
+		if not item then
+			return
+		end
+		local ok, reason = Config.estateCanBuild(home, item)
+		if not ok then
+			Net.notify(player, reason or "You can't build that yet", "error")
+			return
+		end
+		name, cost, seconds, icon = item.name, item.cost, item.time or 0, item.icon
+	end
+	-- furniture is delivered instantly, so only construction is one-at-a-time
+	if seconds > 0 and home.readyAt then
+		local busy = if home.building == "House" then "your house" else (Config.EstateItemsById[home.building] or { name = "something" }).name
+		Net.notify(player, ("Your builders are busy with %s!"):format(busy), "error")
 		return
 	end
-	if not nextStage then
-		Net.notify(player, "Your house is complete - you're a true billionaire!", "info")
+	if not PlayerData.spend(player, cost) then
+		Net.notify(player, ("You need %s more for the %s."):format(Format.money(cost - profile.cash), name), "error")
 		return
 	end
-	if not PlayerData.spend(player, nextStage.cost) then
-		Net.notify(player, ("You need %s more for the %s."):format(Format.money(nextStage.cost - profile.cash), nextStage.name), "error")
-		return
-	end
-	profile.netWorth += nextStage.cost
-	local seconds = nextStage.time
-	if Monetization.has(player, "FastBuilder") then
+	profile.netWorth += cost
+	if seconds > 0 and Monetization.has(player, "FastBuilder") then
 		seconds = math.ceil(seconds / 2)
 	end
 	if seconds <= 0 then
-		home.stage += 1
-		Net.notify(player, ("🏠 %s built! +%d%% income"):format(nextStage.name, math.floor(Config.HomeBonusPerStage * 100 + 0.5)), "success")
+		local item = Config.EstateItemsById[id]
+		if id == "House" then
+			home.level += 1
+		else
+			home.items[id] = true
+		end
+		Net.notify(player, ("%s %s added! %s"):format(icon, name, bonusText(if item then item.kind else "house")), "success")
+		Island.refreshEstate(player, id)
 	else
+		home.building = id
 		home.readyAt = os.time() + seconds
-		Net.notify(player, ("🏠 Building %s (%s)"):format(nextStage.name, Format.time(seconds)), "info")
+		Net.notify(player, ("%s Building %s (%s)"):format(icon, name, Format.time(seconds)), "info")
+		Island.refreshEstate(player, id)
 	end
-	Island.refreshHouse(player)
 	PlayerData.markDirty(player)
 end
 
@@ -193,13 +224,21 @@ local function tick(player: Player, profile, dt: number)
 
 	local home = profile.home
 	if home.readyAt and now >= home.readyAt then
+		local id = home.building or "House"
 		home.readyAt = nil
-		home.stage += 1
-		local stage = Config.HomeStages[home.stage]
-		if stage then
-			Net.notify(player, ("🏠 %s finished! +%d%% income"):format(stage.name, math.floor(Config.HomeBonusPerStage * 100 + 0.5)), "success")
+		home.building = nil
+		if id == "House" then
+			home.level = math.min(home.level + 1, #Config.HouseLevels)
+			local level = Config.HouseLevels[home.level]
+			Net.notify(player, ("🏠 %s finished! %s"):format(level.name, bonusText("house")), "success")
+		else
+			local item = Config.EstateItemsById[id]
+			if item then
+				home.items[id] = true
+				Net.notify(player, ("%s %s finished! %s"):format(item.icon, item.name, bonusText(item.kind)), "success")
+			end
 		end
-		Island.refreshHouse(player)
+		Island.refreshEstate(player, id)
 		PlayerData.markDirty(player)
 	end
 
@@ -220,8 +259,8 @@ function Economy.start()
 	Net.on("Collect", 0.5, Economy.collect)
 	Net.on("Upgrade", 0.2, Economy.upgrade)
 	Net.on("UnlockZone", 0.5, Economy.unlockZone)
-	Net.on("BuildHome", 0.5, Economy.buildHome)
-	Island.HouseTriggered:Connect(Economy.buildHome)
+	Net.on("BuildHome", 0.3, Economy.buildEstate)
+	Island.HouseTriggered:Connect(Economy.buildEstate)
 	Island.PadTriggered:Connect(Economy.upgrade)
 	Island.ZoneTriggered:Connect(Economy.unlockZone)
 	Island.CollectTouched:Connect(Economy.collect)

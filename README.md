@@ -13,7 +13,7 @@ don't need any models from Toolbox.
 | Feature | Details |
 | --- | --- |
 | Starter island + 3 unlockable areas | Starter Beach (free), Palm Bay ($25K), Millionaire Cove ($1.5M), Billionaire Bay ($500M) |
-| Your dream house | A 12-stage house on its own land right behind your spawn point: construction site → beach cabin → family house → modern villa → billionaire palace, adding a garden, garage and car, pool, supercars, helipad with helicopter and a gold statue. Each stage adds +10% to all income |
+| Your estate | A huge private island behind your spawn (🏡 Estate menu). Upgrade the walk-in main house through 6 levels (construction site → beach cabin → family house → modern villa → billionaire palace → golden palace) for +10% income each. Build 21 things on their own lots around the grounds (garden, fire pit, BBQ, treehouse, pool, garage, basketball, guest house, fountain, tennis, gym, greenhouse, boathouse with jet skis, hedge maze, mini golf, cinema, supercars, helipad, water slide, observatory, golden statue) for +3% each, and buy 15 pieces of furniture that appear inside the house (sofa, TV, fireplace, aquarium, piano, arcade, chandelier, throne...) for +2% each. Builders work on one construction at a time; furniture arrives instantly |
 | Guided goals | A goal bar and a glowing golden beam always show what to do next, from "Build your Lemonade Stand" to "Max out the Gold Mega Mansion" |
 | 13 upgradeable buildings (+2 exclusive) | From Lemonade Stand to Superyacht, Private Jet Hangar and Gold Mega Mansion, each up to level 10, with build timers. Golden Casino needs *Premium Buildings*; VIP Sky Lounge needs *VIP* |
 | 15 collectible pets | 5 rarities across 3 eggs. Every pet has its own animated 3D model (flapping wings, wagging tails, snapping claws), shown in an egg-cracking hatch animation and in the Pets menu. Pets hop after you and add to your cash multiplier |
@@ -101,7 +101,9 @@ To add more admins (or if the game is owned by a group), put their Roblox user i
 | `;max` | Max every business you can own |
 | `;zones` | Unlock all areas |
 | `;finish` | Finish all construction now |
-| `;house 7` | Set house stage (0–12) |
+| `;house 3` | Set main house level (0–6) |
+| `;estate` | Build the whole estate: max house, every build and all furniture |
+| `;item Pool` | Add (or remove) one estate build / furniture piece |
 | `;pets` / `;pet Shark` | Give all pets / one pet |
 | `;passes` | Pretend you own every gamepass (this session only) |
 | `;boost` | Add a 15 min 2x boost |

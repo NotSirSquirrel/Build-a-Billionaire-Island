@@ -8,7 +8,7 @@
 --   * everyone while testing in Roblox Studio
 --
 -- Chat commands (admins only):  ;cash 1m   ;setcash 500k   ;max   ;zones   ;finish
---   ;house 7   ;pets   ;pet Shark   ;passes   ;boost   ;reset
+--   ;house 3   ;estate   ;item Pool   ;pets   ;pet Shark   ;passes   ;boost   ;reset
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -105,14 +105,46 @@ function COMMANDS.finish(player, profile)
 end
 
 function COMMANDS.house(player, profile, arg)
-	local stage = tonumber(arg)
-	if not stage then
-		return "Usage: ;house 0-" .. #Config.HomeStages
+	local level = tonumber(arg)
+	if not level then
+		return "Usage: ;house 0-" .. #Config.HouseLevels
 	end
-	profile.home.stage = math.clamp(math.floor(stage), 0, #Config.HomeStages)
-	profile.home.readyAt = nil
-	Island.refreshHouse(player)
-	return "House set to stage " .. profile.home.stage
+	profile.home.level = math.clamp(math.floor(level), 0, #Config.HouseLevels)
+	if profile.home.building == "House" then
+		profile.home.building = nil
+		profile.home.readyAt = nil
+	end
+	Island.refreshEstate(player)
+	return "House set to level " .. profile.home.level
+end
+
+-- the whole estate: max house, every outdoor build and every piece of furniture
+function COMMANDS.estate(player, profile)
+	local home = profile.home
+	home.level = #Config.HouseLevels
+	home.building = nil
+	home.readyAt = nil
+	for _, item in Config.EstateItems do
+		home.items[item.id] = true
+	end
+	Island.refreshEstate(player)
+	return "Your whole estate is built!"
+end
+
+-- builds/removes one estate item by id or name: ;item Pool
+function COMMANDS.item(player, profile, arg)
+	if typeof(arg) ~= "string" then
+		return "Usage: ;item Pool"
+	end
+	for _, item in Config.EstateItems do
+		if string.lower(item.id) == string.lower(arg) or string.lower(item.name) == string.lower(arg) then
+			local home = profile.home
+			home.items[item.id] = if home.items[item.id] then nil else true
+			Island.refreshEstate(player, item.id)
+			return ("%s %s"):format(item.name, if home.items[item.id] then "added" else "removed")
+		end
+	end
+	return "No estate item called " .. arg
 end
 
 function COMMANDS.pet(player, profile, arg)
@@ -160,7 +192,7 @@ end
 function COMMANDS.reset(player)
 	PlayerData.reset(player)
 	Island.refreshZones(player)
-	Island.refreshHouse(player)
+	Island.refreshEstate(player)
 	Pets.publish(player)
 	return "Your data was reset"
 end

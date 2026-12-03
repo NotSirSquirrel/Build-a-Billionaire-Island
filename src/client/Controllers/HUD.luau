@@ -51,7 +51,7 @@ function HUD.start()
 		Name = "Menu",
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 12, 0.5, 0),
-		Size = UDim2.fromOffset(120, 420),
+		Size = UDim2.fromOffset(120, 490),
 		BackgroundTransparency = 1,
 		Parent = UI.root,
 	}, {
@@ -59,6 +59,7 @@ function HUD.start()
 	})
 	local buttons = {
 		{ "🏗️ Build", "Buildings", UI.Colors.Green },
+		{ "🏡 Estate", "Estate", Color3.fromRGB(220, 140, 40) },
 		{ "🐾 Pets", "Pets", UI.Colors.Pink },
 		{ "🛒 Store", "Store", UI.Colors.Gold },
 		{ "🌍 Visit", "Visit", UI.Colors.Blue },

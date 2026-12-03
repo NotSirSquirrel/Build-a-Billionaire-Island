@@ -10,6 +10,8 @@ local Format = require(ReplicatedStorage.Shared.Format)
 local Build = require(script.Parent.Parent.Lib.Build)
 local Models = require(script.Parent.Parent.Lib.Models)
 local House = require(script.Parent.Parent.Lib.House)
+local Estate = require(script.Parent.Parent.Lib.Estate)
+local Furniture = require(script.Parent.Parent.Lib.Furniture)
 local Signal = require(script.Parent.Parent.Lib.Signal)
 local Net = require(script.Parent.Parent.Lib.Net)
 local PlayerData = require(script.Parent.PlayerData)
@@ -19,13 +21,14 @@ local Island = {}
 Island.PadTriggered = Signal.new() -- (player, buildingId)
 Island.ZoneTriggered = Signal.new() -- (player, zoneId)
 Island.CollectTouched = Signal.new() -- (player)
-Island.HouseTriggered = Signal.new() -- (player)
+Island.HouseTriggered = Signal.new() -- (player, "House" | estateItemId)
 
--- The house sits on its own stretch of land right behind the spawn point, on the
--- hub side of the island. Its street side (-Z) faces the spawn.
-local HOUSE_CENTER = Vector3.new(0, 0, 84)
-local HOUSE_LOT = CFrame.new(HOUSE_CENTER)
-local HOME_LAND_RADIUS = 44
+-- Your estate is its own huge island right behind the spawn point, on the hub
+-- side. Its front (-Z) faces the spawn; an avenue runs from the gate up to the
+-- main house, and every buildable thing has its own lot around the grounds.
+local ESTATE_CENTER = Vector3.new(0, 0, 190)
+local ESTATE_RADIUS = 95
+local HOUSE_LOT = CFrame.new(0, 0, 4) -- relative to the estate centre
 
 local GRASS = Color3.fromRGB(95, 205, 85)
 local SAND = Color3.fromRGB(240, 220, 160)
@@ -256,28 +259,63 @@ local function renderZone(plot: Plot, zone)
 end
 
 ---------------------------------------------------------------------------
--- House
+-- Estate
 ---------------------------------------------------------------------------
+local function estateCF(plot: Plot): CFrame
+	return plot.origin * CFrame.new(ESTATE_CENTER)
+end
+
+-- an item's lot centre, turned so its front faces the avenue down the middle
+local function itemCF(plot: Plot, item): CFrame
+	local pos = Vector3.new(item.pos.X, 0, item.pos.Y)
+	local facing = if math.abs(pos.X) < 1 then CFrame.new(pos) else CFrame.lookAt(pos, Vector3.new(0, 0, pos.Z))
+	return estateCF(plot) * facing
+end
+
+local function estateFolder(plot: Plot): Model?
+	return plot.model and plot.model:FindFirstChild("Estate") :: Model?
+end
+
+local function ownerCheck(plot: Plot, player: Player): boolean
+	if player ~= plot.owner then
+		Net.notify(player, "That's not your estate!", "error")
+		return false
+	end
+	return true
+end
+
 local function renderHouse(plot: Plot)
 	local owner = plot.owner
 	local profile = owner and PlayerData.get(owner)
-	local container = plot.model and plot.model:FindFirstChild("House")
-	if not container or not profile then
+	local estate = estateFolder(plot)
+	if not estate or not profile or not owner then
 		return
 	end
-	container:ClearAllChildren()
+	local old = estate:FindFirstChild("House")
+	if old then
+		old:Destroy()
+	end
+	local container = Instance.new("Model")
+	container.Name = "House"
 	local home = profile.home
-	local base = plot.origin * HOUSE_LOT
-	local height = House.draw(container, base, home.stage, owner.DisplayName)
+	local base = estateCF(plot) * HOUSE_LOT
+	local height, interior = House.draw(container, base, home.level, owner.DisplayName)
+	if interior then
+		local furniture = Instance.new("Model")
+		furniture.Name = "Furniture"
+		Furniture.draw(furniture, interior, home.items)
+		furniture.Parent = container
+	end
 
-	local nextStage = Config.HomeStages[home.stage + 1]
+	local nextLevel = Config.HouseLevels[home.level + 1]
+	local building = home.readyAt ~= nil and home.building == "House"
 	local text
-	if home.readyAt then
-		text = ("🏠 %s's House\n<font color=\"#FFA94D\">🔨 Building %s...</font>"):format(owner.DisplayName, nextStage.name)
+	if building then
+		text = ("🏠 %s's House\n<font color=\"#FFA94D\">🔨 Building %s...</font>"):format(owner.DisplayName, nextLevel.name)
 		local scaffold = Build.part({
 			Name = "Scaffold",
-			Size = Vector3.new(36, height + 4, 20),
-			CFrame = base * CFrame.new(0, (height + 4) / 2, 10),
+			Size = Vector3.new(38, height + 4, 22),
+			CFrame = base * CFrame.new(0, (height + 4) / 2, 11),
 			Color = Color3.fromRGB(255, 160, 40),
 			Material = Enum.Material.ForceField,
 			Transparency = 0.3,
@@ -285,14 +323,14 @@ local function renderHouse(plot: Plot)
 			Parent = container,
 		})
 		scaffold.CastShadow = false
-	elseif nextStage then
-		text = ("🏠 %s's House · %d/%d\n<font color=\"#FFE066\">Next: %s · %s</font>"):format(
-			owner.DisplayName, home.stage, #Config.HomeStages, nextStage.name, Format.money(nextStage.cost))
+	elseif nextLevel then
+		text = ("🏠 %s's House · Lv %d/%d\n<font color=\"#FFE066\">Next: %s · %s</font>"):format(
+			owner.DisplayName, home.level, #Config.HouseLevels, nextLevel.name, Format.money(nextLevel.cost))
 	else
-		text = ("👑 %s's Billionaire Palace\n<font color=\"#FFD700\">COMPLETE!</font>"):format(owner.DisplayName)
+		text = ("👑 %s's Golden Palace\n<font color=\"#FFD700\">MAX LEVEL!</font>"):format(owner.DisplayName)
 	end
 
-	-- the build sign at the gate: hold E here to build the next stage
+	-- the build sign at the gate: hold E here to upgrade the house
 	local post = Build.part({
 		Name = "HouseSign",
 		Size = Vector3.new(6, 3, 0.5),
@@ -311,26 +349,206 @@ local function renderHouse(plot: Plot)
 		Parent = container,
 	})
 	Build.billboard(anchor, text, Color3.fromRGB(255, 255, 255), UDim2.fromOffset(320, 84), Vector3.new(0, height + 5, 0), 400)
-	local signLabel = Build.billboard(post, "🏠 BUILD HOUSE", Color3.fromRGB(255, 230, 90), UDim2.fromOffset(180, 40), Vector3.new(0, 3, 0), 120)
+	local signLabel = Build.billboard(post, if nextLevel then "🏠 UPGRADE HOUSE" else "👑 GOLDEN PALACE", Color3.fromRGB(255, 230, 90), UDim2.fromOffset(190, 40), Vector3.new(0, 3, 0), 120)
 	signLabel.Name = "SignLabel"
 
 	local prompt = promptFor(post)
 	prompt.ObjectText = "Your House"
 	prompt.MaxActivationDistance = 25
-	if home.readyAt then
+	if building then
 		prompt.ActionText = "Under construction..."
-	elseif nextStage then
-		prompt.ActionText = ("Build %s %s"):format(nextStage.name, Format.money(nextStage.cost))
+	elseif nextLevel then
+		prompt.ActionText = ("Build %s %s"):format(nextLevel.name, Format.money(nextLevel.cost))
 	else
-		prompt.ActionText = "Complete!"
+		prompt.ActionText = "Max level!"
 	end
 	prompt.Triggered:Connect(function(player)
-		if player == plot.owner then
-			Island.HouseTriggered:Fire(player)
-		else
-			Net.notify(player, "That's not your house!", "error")
+		if ownerCheck(plot, player) then
+			Island.HouseTriggered:Fire(player, "House")
 		end
 	end)
+	container.Parent = estate
+end
+
+local function renderItem(plot: Plot, item)
+	local owner = plot.owner
+	local profile = owner and PlayerData.get(owner)
+	local estate = estateFolder(plot)
+	if not estate or not profile then
+		return
+	end
+	local name = "Item_" .. item.id
+	local old = estate:FindFirstChild(name)
+	if old then
+		old:Destroy()
+	end
+	local model = Instance.new("Model")
+	model.Name = name
+	local home = profile.home
+	local c = itemCF(plot, item)
+	local size = Estate.SIZE[item.id] or Vector3.new(12, 8, 12)
+	local owned = home.items[item.id] == true
+	local building = home.readyAt ~= nil and home.building == item.id
+
+	if owned then
+		Estate.draw(model, item.id, c, home.items)
+		model.Parent = estate
+		return
+	end
+
+	local shares = Estate.SHARES_LOT[item.id]
+	if building then
+		local scaffold = Build.part({
+			Name = "Scaffold",
+			Size = size,
+			CFrame = c * CFrame.new(0, size.Y / 2 + (if shares then 4.5 else 0), 0),
+			Color = Color3.fromRGB(255, 160, 40),
+			Material = Enum.Material.ForceField,
+			Transparency = 0.3,
+			CanCollide = false,
+			Parent = model,
+		})
+		scaffold.CastShadow = false
+	end
+
+	local canBuild, reason = Config.estateCanBuild(home, item)
+	local available = canBuild or building
+	-- an empty roped-off lot
+	if not shares then
+		local edge = if available then Color3.fromRGB(255, 220, 80) else Color3.fromRGB(170, 170, 180)
+		Build.part({
+			Size = Vector3.new(size.X, 0.1, size.Z),
+			CFrame = c * CFrame.new(0, 0.05, 0),
+			Color = if available then Color3.fromRGB(255, 245, 200) else Color3.fromRGB(200, 205, 210),
+			Material = Enum.Material.SmoothPlastic,
+			Transparency = 0.55,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = model,
+		})
+		for _, side in { -1, 1 } do
+			Build.part({ Size = Vector3.new(size.X, 0.14, 0.5), CFrame = c * CFrame.new(0, 0.07, side * (size.Z / 2 - 0.25)), Color = edge, Material = Enum.Material.Neon, CanCollide = false, CanQuery = false, Parent = model })
+			Build.part({ Size = Vector3.new(0.5, 0.14, size.Z), CFrame = c * CFrame.new(side * (size.X / 2 - 0.25), 0.07, 0), Color = edge, Material = Enum.Material.Neon, CanCollide = false, CanQuery = false, Parent = model })
+		end
+		for _, x in { -1, 1 } do
+			for _, z in { -1, 1 } do
+				Build.part({ Size = Vector3.new(0.5, 2.4, 0.5), CFrame = c * CFrame.new(x * (size.X / 2 - 0.25), 1.2, z * (size.Z / 2 - 0.25)), Color = Color3.fromRGB(255, 140, 30), Parent = model })
+			end
+		end
+	end
+
+	-- for-sale sign at the front of the lot
+	local signCf = if shares then c * CFrame.new(9, 0, -4) else c * CFrame.new(math.max(size.X / 2 - 3, 0), 0, -size.Z / 2 - 1.5)
+	Build.part({ Size = Vector3.new(0.5, 5, 0.5), CFrame = signCf * CFrame.new(0, 2.5, 0), Color = Color3.fromRGB(140, 100, 60), Material = Enum.Material.Wood, Parent = model })
+	local board = Build.part({
+		Name = "EstateSign",
+		Size = Vector3.new(5, 3, 0.4),
+		CFrame = signCf * CFrame.new(0, 5.5, 0),
+		Color = if available then Color3.fromRGB(255, 210, 70) else Color3.fromRGB(170, 170, 180),
+		Parent = model,
+	})
+	local bonus = math.floor(Config.EstateBonus.outdoor * 100 + 0.5)
+	local label
+	if building then
+		label = ("%s %s\n<font color=\"#FFA94D\">🔨 Building...</font>"):format(item.icon, item.name)
+	elseif canBuild then
+		label = ("%s %s\n<font color=\"#7CFF7C\">%s · +%d%% income</font>"):format(item.icon, item.name, Format.money(item.cost), bonus)
+	else
+		label = ("%s %s\n<font color=\"#C8C8D2\">🔒 %s</font>"):format(item.icon, item.name, reason or "Locked")
+	end
+	Build.billboard(board, label, Color3.fromRGB(255, 255, 255), UDim2.fromOffset(230, 70), Vector3.new(0, 3.5, 0), 140)
+	local prompt = promptFor(board)
+	prompt.ObjectText = item.name
+	prompt.ActionText = if building then "Under construction..." elseif canBuild then "Build " .. Format.money(item.cost) else (reason or "Locked")
+	prompt.Triggered:Connect(function(player)
+		if ownerCheck(plot, player) then
+			Island.HouseTriggered:Fire(player, item.id)
+		end
+	end)
+	model.Parent = estate
+end
+
+local function renderEstate(plot: Plot)
+	renderHouse(plot)
+	for _, item in Config.EstateItems do
+		if item.kind == "outdoor" then
+			renderItem(plot, item)
+		end
+	end
+end
+
+-- true if a palm tree at estate-local p would land on a lot, the house or the avenue
+local function onLot(p: Vector3): boolean
+	if math.abs(p.X) < 30 and p.Z > -26 and p.Z < 40 then
+		return true -- the house and garden
+	end
+	if math.abs(p.X) < 12 then
+		return true -- the avenue
+	end
+	for _, item in Config.EstateItems do
+		if item.kind == "outdoor" then
+			local size = Estate.SIZE[item.id] or Vector3.new(12, 8, 12)
+			local reach = math.max(size.X, size.Z) / 2 + 5
+			if (Vector3.new(item.pos.X, 0, item.pos.Y) - p).Magnitude < reach then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function buildEstateGrounds(plot: Plot, model: Model, player: Player)
+	local e = estateCF(plot)
+	Build.disc(model, e * CFrame.new(0, -3.03, 0), ESTATE_RADIUS + 12, 26, SAND, Enum.Material.Sand)
+	Build.disc(model, e * CFrame.new(0, -0.03, 0), ESTATE_RADIUS, 12, GRASS, Enum.Material.Grass)
+	-- path from the spawn to the gate, then the avenue up to the house
+	Build.part({ Size = Vector3.new(12, 0.3, 44), CFrame = plot.origin * CFrame.new(0, 0.15, 78), Color = PAVING, Material = Enum.Material.Concrete, Parent = model })
+	Build.part({ Size = Vector3.new(12, 0.3, 76), CFrame = e * CFrame.new(0, 0.15, -58), Color = PAVING, Material = Enum.Material.Concrete, Parent = model })
+	Build.disc(model, e * CFrame.new(0, 0.32, -55), 11, 0.3, Color3.fromRGB(235, 228, 215), Enum.Material.Slate)
+	for z = -84, -26, 12 do
+		if math.abs(z + 55) > 13 then
+			for _, x in { -7.5, 7.5 } do
+				Build.part({ Size = Vector3.new(0.5, 4, 0.5), CFrame = e * CFrame.new(x, 2, z), Color = Color3.fromRGB(35, 30, 40), Material = Enum.Material.Metal, Parent = model })
+				local lamp = Build.part({ Size = Vector3.new(1, 1, 1), CFrame = e * CFrame.new(x, 4.4, z), Color = Color3.fromRGB(255, 220, 160), Material = Enum.Material.Neon, Parent = model })
+				local light = Instance.new("PointLight")
+				light.Range = 10
+				light.Color = Color3.fromRGB(255, 220, 160)
+				light.Parent = lamp
+			end
+		end
+	end
+	-- the gate
+	local stone = Color3.fromRGB(235, 228, 215)
+	local gold = Color3.fromRGB(255, 200, 40)
+	for _, x in { -9, 9 } do
+		Build.part({ Size = Vector3.new(3, 12, 3), CFrame = e * CFrame.new(x, 6, -90), Color = stone, Material = Enum.Material.Marble, Parent = model })
+		Build.part({ Shape = Enum.PartType.Ball, Size = Vector3.new(2.6, 2.6, 2.6), CFrame = e * CFrame.new(x, 13.3, -90), Color = gold, Material = Enum.Material.Metal, Parent = model })
+	end
+	local arch = Build.part({ Size = Vector3.new(21, 2.6, 1.2), CFrame = e * CFrame.new(0, 13, -90), Color = Color3.fromRGB(35, 45, 75), Parent = model })
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 30
+	gui.LightInfluence = 0
+	local text = Instance.new("TextLabel")
+	text.BackgroundTransparency = 1
+	text.Size = UDim2.fromScale(1, 1)
+	text.Font = Enum.Font.FredokaOne
+	text.TextScaled = true
+	text.TextColor3 = gold
+	text.Text = ("🏡 %s's Estate"):format(player.DisplayName)
+	text.Parent = gui
+	gui.Parent = arch
+	Build.part({ Size = Vector3.new(21.6, 0.5, 1.6), CFrame = e * CFrame.new(0, 14.5, -90), Color = gold, Material = Enum.Material.Metal, Parent = model })
+	Build.part({ Size = Vector3.new(21.6, 0.5, 1.6), CFrame = e * CFrame.new(0, 11.5, -90), Color = gold, Material = Enum.Material.Metal, Parent = model })
+	-- palm trees around the edge, wherever there is no lot
+	for i = 0, 35 do
+		local angle = i / 36 * math.pi * 2
+		local p = Vector3.new(math.cos(angle) * 86, 0, math.sin(angle) * 86)
+		if not onLot(p) then
+			Build.palmTree(model, e * CFrame.new(p), 15 + (i % 3) * 2)
+		end
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -350,21 +568,14 @@ local function buildPlot(plot: Plot, player: Player)
 	buildings.Parent = model
 
 	local origin = plot.origin
-	-- home land behind the spawn (sits a hair lower so it never z-fights the main island)
-	local homeTop = origin * CFrame.new(HOUSE_CENTER.X, -0.03, HOUSE_CENTER.Z)
-	Build.disc(model, homeTop * CFrame.new(0, -3, 0), HOME_LAND_RADIUS + 12, 26, SAND, Enum.Material.Sand)
-	Build.disc(model, homeTop, HOME_LAND_RADIUS, 12, GRASS, Enum.Material.Grass)
-	for _, x in { -36, 36 } do
-		Build.palmTree(model, origin * CFrame.new(x, 0, HOUSE_CENTER.Z + 10))
-	end
 	-- plaza in the middle of the island + path from it past the collect pad to the spawn
 	Build.disc(model, origin * CFrame.new(0, 0.15, -8), 24, 0.3, PAVING, Enum.Material.Concrete)
 	Build.part({ Size = Vector3.new(14, 0.3, 46), CFrame = origin * CFrame.new(0, 0.15, 35), Color = PAVING, Material = Enum.Material.Concrete, Parent = model })
-	local house = Instance.new("Model")
-	house.Name = "House"
-	house.Parent = model
-	-- wooden dock behind the house, towards the hub
-	Build.part({ Size = Vector3.new(10, 1, 50), CFrame = origin * CFrame.new(0, -Config.LandHeight + 1.5, 160), Color = Color3.fromRGB(150, 105, 65), Material = Enum.Material.WoodPlanks, Parent = model })
+	-- your estate behind the spawn
+	local estate = Instance.new("Model")
+	estate.Name = "Estate"
+	estate.Parent = model
+	buildEstateGrounds(plot, estate, player)
 
 	-- island leaderboard beside the path, turned to face the spawn (filled in by Leaderboard.luau)
 	local boardCf = origin * CFrame.lookAt(Vector3.new(-28, 0, 14), Vector3.new(0, 0, 55))
@@ -480,7 +691,7 @@ local function buildPlot(plot: Plot, player: Player)
 	for _, def in Config.Buildings do
 		renderBuilding(plot, def)
 	end
-	renderHouse(plot)
+	renderEstate(plot)
 	model.Parent = workspace
 end
 
@@ -537,10 +748,17 @@ function Island.refreshZones(player: Player)
 	end
 end
 
-function Island.refreshHouse(player: Player)
+-- Redraw the estate after `id` changed ("House", an item id, or nil for everything).
+function Island.refreshEstate(player: Player, id: string?)
 	local plot = plotByPlayer[player]
-	if plot then
-		renderHouse(plot)
+	if not plot then
+		return
+	end
+	local item = id and Config.EstateItemsById[id]
+	if item and item.kind == "furniture" then
+		renderHouse(plot) -- furniture lives inside the house
+	else
+		renderEstate(plot) -- lots unlock/lock as the house levels up
 	end
 end
 

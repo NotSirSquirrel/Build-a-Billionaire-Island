@@ -73,23 +73,24 @@ local function build()
 		send("finish")
 	end)
 
-	section(body, "🏠 House stage", 20)
+	section(body, "🏡 Estate", 20)
 	local houseRow = row(body, 21)
 	local stageLabel = UI.label({ Text = "0", Size = UDim2.fromOffset(120, 46), LayoutOrder = 2, Parent = houseRow })
-	local function stage(): number
-		return if State.data then State.data.home.stage else 0
+	local function level(): number
+		return if State.data then State.data.home.level else 0
 	end
-	UI.button({ Text = "◀ -1", Color = UI.Colors.Purple, Size = UDim2.fromOffset(100, 46), LayoutOrder = 1, Parent = houseRow }, function()
-		send("house", stage() - 1)
+	UI.button({ Text = "◀ House -1", Color = UI.Colors.Purple, Size = UDim2.fromOffset(130, 46), LayoutOrder = 1, Parent = houseRow }, function()
+		send("house", level() - 1)
 	end)
-	UI.button({ Text = "+1 ▶", Color = UI.Colors.Purple, Size = UDim2.fromOffset(100, 46), LayoutOrder = 3, Parent = houseRow }, function()
-		send("house", stage() + 1)
+	UI.button({ Text = "House +1 ▶", Color = UI.Colors.Purple, Size = UDim2.fromOffset(130, 46), LayoutOrder = 3, Parent = houseRow }, function()
+		send("house", level() + 1)
 	end)
-	UI.button({ Text = "Full palace", Color = UI.Colors.Gold, Size = UDim2.fromOffset(150, 46), LayoutOrder = 4, Parent = houseRow }, function()
-		send("house", #Config.HomeStages)
+	UI.button({ Text = "Build it ALL", Color = UI.Colors.Gold, Size = UDim2.fromOffset(160, 46), LayoutOrder = 4, Parent = houseRow }, function()
+		send("estate")
 	end)
 	State.observe(function(data)
-		stageLabel.Text = ("%d / %d"):format(data.home.stage, #Config.HomeStages)
+		local built, total = Config.estateProgress(data.home)
+		stageLabel.Text = ("Lv %d · %d/%d"):format(data.home.level, built, total)
 	end)
 
 	section(body, "🐾 Pets", 30)
@@ -135,7 +136,7 @@ local function build()
 	end)
 
 	UI.label({
-		Text = "Chat works too: ;cash 1m  ;setcash 0  ;max  ;zones  ;finish  ;house 7  ;pets  ;pet Shark  ;passes  ;boost  ;reset",
+		Text = "Chat works too: ;cash 1m  ;setcash 0  ;max  ;zones  ;finish  ;house 3  ;estate  ;item Pool  ;pets  ;pet Shark  ;passes  ;boost  ;reset",
 		Size = UDim2.new(1, -12, 0, 40),
 		LayoutOrder = 60,
 		Font = Enum.Font.GothamBold,
