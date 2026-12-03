@@ -1,0 +1,422 @@
+-- Island: assigns each player a plot, generates their island, and rebuilds
+-- building models when they change. Pad prompts and the collect pad only
+-- raise signals - Economy decides what actually happens.
+local Players = game:GetService("Players")
+local MarketplaceService = game:GetService("MarketplaceService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Format = require(ReplicatedStorage.Shared.Format)
+local Build = require(script.Parent.Parent.Lib.Build)
+local Signal = require(script.Parent.Parent.Lib.Signal)
+local Net = require(script.Parent.Parent.Lib.Net)
+local PlayerData = require(script.Parent.PlayerData)
+local Monetization = require(script.Parent.Monetization)
+
+local Island = {}
+Island.PadTriggered = Signal.new() -- (player, buildingId)
+Island.ZoneTriggered = Signal.new() -- (player, zoneId)
+Island.CollectTouched = Signal.new() -- (player)
+
+local GRASS = Color3.fromRGB(95, 205, 85)
+local SAND = Color3.fromRGB(240, 220, 160)
+local PAVING = Color3.fromRGB(225, 220, 210)
+
+type Plot = { index: number, origin: CFrame, owner: Player?, model: Model?, spawn: SpawnLocation? }
+
+local plots: { Plot } = {}
+local plotByPlayer: { [Player]: Plot } = {}
+
+for i = 1, Config.MaxPlots do
+	local angle = (i - 1) / Config.MaxPlots * math.pi * 2
+	local position = Vector3.new(math.cos(angle) * Config.PlotRingRadius, Config.LandHeight, math.sin(angle) * Config.PlotRingRadius)
+	-- +Z of the island faces the hub
+	local origin = CFrame.lookAt(position, position + Vector3.new(position.X, 0, position.Z).Unit)
+	plots[i] = { index = i, origin = origin, owner = nil }
+end
+
+local function landTop(plot: Plot, offset: Vector3): CFrame
+	return plot.origin * CFrame.new(offset.X, 0, offset.Z)
+end
+
+---------------------------------------------------------------------------
+-- Building pads
+---------------------------------------------------------------------------
+local function promptFor(pad: BasePart): ProximityPrompt
+	local prompt = pad:FindFirstChildOfClass("ProximityPrompt")
+	if not prompt then
+		prompt = Instance.new("ProximityPrompt")
+		prompt.HoldDuration = 0.25
+		prompt.MaxActivationDistance = 22
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = pad
+	end
+	return prompt
+end
+
+local function renderBuilding(plot: Plot, def)
+	local owner = plot.owner
+	local profile = owner and PlayerData.get(owner)
+	if not plot.model or not profile then
+		return
+	end
+	local container = plot.model:FindFirstChild("Buildings") :: Folder
+	local old = container:FindFirstChild(def.id)
+	if old then
+		old:Destroy()
+	end
+
+	local zoneOpen = profile.zonesUnlocked >= def.zone
+	if not zoneOpen then
+		return -- pads appear once their zone is unlocked
+	end
+
+	local state = profile.buildings[def.id]
+	local level = state.level
+	local base = landTop(plot, def.offset) * CFrame.new(0, 0.6, 0)
+
+	local folder = Instance.new("Model")
+	folder.Name = def.id
+	local pad = Build.part({
+		Name = "Pad",
+		Size = Vector3.new(26, 1.2, 26),
+		CFrame = base * CFrame.new(0, -0.6, 0),
+		Color = if level > 0 then PAVING else Color3.fromRGB(255, 255, 255),
+		Material = Enum.Material.Concrete,
+		Parent = folder,
+	})
+
+	local label: string
+	local labelColor = Color3.fromRGB(255, 255, 255)
+	local height = 6
+	if level > 0 then
+		local model, h = Build.building(def, level, base)
+		model.Parent = folder
+		height = h
+		label = ("%s\n<font color=\"#7CFF7C\">Lv %d · %s/s</font>"):format(def.name, level, Format.money(Config.incomeAt(def, level)))
+	else
+		label = ("%s\n<font color=\"#FFE066\">FOR SALE · %s</font>"):format(def.name, Format.money(def.cost))
+		-- "for sale" sign
+		Build.part({ Size = Vector3.new(0.6, 6, 0.6), CFrame = base * CFrame.new(0, 3, -10), Color = Color3.fromRGB(140, 100, 60), Material = Enum.Material.Wood, Parent = folder })
+		Build.part({ Size = Vector3.new(7, 4, 0.4), CFrame = base * CFrame.new(0, 7, -10), Color = Color3.fromRGB(255, 220, 80), Parent = folder })
+	end
+
+	local prompt = promptFor(pad)
+	prompt.ObjectText = def.name
+	if def.pass and not Monetization.has(owner, def.pass) then
+		local passDef = Config.GamePassesByKey[def.pass]
+		prompt.ActionText = "Unlock with " .. passDef.name
+		label = ("%s\n<font color=\"#FFC83D\">🔒 %s gamepass</font>"):format(def.name, passDef.name)
+		labelColor = Color3.fromRGB(255, 220, 120)
+	elseif state.readyAt then
+		prompt.ActionText = "Under construction..."
+		label ..= "\n<font color=\"#FFA94D\">🔨 Upgrading...</font>"
+		local scaffold = Build.part({
+			Name = "Scaffold",
+			Size = Vector3.new(24, height + 2, 24),
+			CFrame = base * CFrame.new(0, (height + 2) / 2, 0),
+			Color = Color3.fromRGB(255, 160, 40),
+			Material = Enum.Material.ForceField,
+			Transparency = 0.3,
+			CanCollide = false,
+			Parent = folder,
+		})
+		scaffold.CastShadow = false
+	elseif level >= Config.MaxBuildingLevel then
+		prompt.ActionText = "MAX LEVEL"
+	elseif level == 0 then
+		prompt.ActionText = "Build " .. Format.money(Config.upgradeCost(def, 0))
+	else
+		prompt.ActionText = "Upgrade " .. Format.money(Config.upgradeCost(def, level))
+	end
+	prompt.Triggered:Connect(function(player)
+		if player ~= plot.owner then
+			Net.notify(player, "That's not your island!", "error")
+			return
+		end
+		if def.pass and not Monetization.has(player, def.pass) then
+			local passDef = Config.GamePassesByKey[def.pass]
+			if passDef.id ~= 0 then
+				MarketplaceService:PromptGamePassPurchase(player, passDef.id)
+			else
+				Net.notify(player, "This gamepass isn't set up yet.", "error")
+			end
+			return
+		end
+		Island.PadTriggered:Fire(player, def.id)
+	end)
+
+	Build.billboard(pad, label, labelColor, UDim2.fromOffset(240, 80), Vector3.new(0, height + 6, 0), 220)
+	folder.Parent = container
+end
+
+---------------------------------------------------------------------------
+-- Zones
+---------------------------------------------------------------------------
+local function nearPad(localPosition: Vector3): boolean
+	for _, def in Config.Buildings do
+		if (Vector3.new(def.offset.X, 0, def.offset.Z) - localPosition).Magnitude < 20 then
+			return true
+		end
+	end
+	-- plaza, collect pad and path
+	return math.abs(localPosition.X) < 32 and localPosition.Z > -40
+end
+
+local function renderZone(plot: Plot, zone)
+	local owner = plot.owner
+	local profile = owner and PlayerData.get(owner)
+	if not plot.model or not profile then
+		return
+	end
+	local container = plot.model:FindFirstChild("Zones") :: Folder
+	local old = container:FindFirstChild("Zone" .. zone.id)
+	if old then
+		old:Destroy()
+	end
+	local model = Instance.new("Model")
+	model.Name = "Zone" .. zone.id
+	local top = landTop(plot, zone.center)
+	local unlocked = profile.zonesUnlocked >= zone.id
+
+	if unlocked then
+		Build.disc(model, top * CFrame.new(0, -3, 0), zone.radius + 12, 26, SAND, Enum.Material.Sand)
+		Build.disc(model, top, zone.radius, 12, GRASS, Enum.Material.Grass)
+		if zone.id > 1 then
+			-- boardwalk joining this area to the starter island
+			local side = math.sign(zone.center.X)
+			Build.part({
+				Size = Vector3.new(40, 1, 16),
+				CFrame = plot.origin * CFrame.new(side * (zone.center.X * side - zone.radius), -0.4, 0),
+				Color = Color3.fromRGB(160, 115, 70),
+				Material = Enum.Material.WoodPlanks,
+				Parent = model,
+			})
+		end
+		local rng = Random.new(plot.index * 100 + zone.id)
+		for i = 1, if zone.id == 1 then 12 else 8 do
+			local angle = rng:NextNumber(0, math.pi * 2)
+			local radius = zone.radius - rng:NextNumber(4, 10)
+			local cf = top * CFrame.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
+			if not nearPad(zone.center + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)) then
+				Build.palmTree(model, cf)
+			end
+		end
+		for i = 1, 6 do
+			local angle = rng:NextNumber(0, math.pi * 2)
+			local cf = top * CFrame.new(math.cos(angle) * (zone.radius + 8), -2.5, math.sin(angle) * (zone.radius + 8))
+			if i % 2 == 0 then
+				Build.rock(model, cf, rng:NextNumber(4, 8))
+			else
+				Build.umbrella(model, cf, Color3.fromHSV(rng:NextNumber(), 0.7, 1))
+			end
+		end
+	else
+		-- a shallow sandbar with a "for sale" buoy-sign
+		Build.disc(model, top * CFrame.new(0, -Config.LandHeight + 0.6, 0), zone.radius, 10, SAND, Enum.Material.Sand)
+		local post = Build.part({
+			Name = "UnlockSign",
+			Size = Vector3.new(14, 8, 1),
+			CFrame = top * CFrame.new(0, -Config.LandHeight + 5, 0) * CFrame.Angles(0, math.pi, 0),
+			Color = Color3.fromRGB(255, 210, 70),
+			Parent = model,
+		})
+		local canUnlock = profile.zonesUnlocked == zone.id - 1
+		local text = ("🏝️ %s\n%s"):format(zone.name, if canUnlock then "Unlock for " .. Format.money(zone.cost) else "Unlock the previous area first")
+		Build.billboard(post, text, Color3.fromRGB(255, 255, 255), UDim2.fromOffset(260, 90), Vector3.new(0, 8, 0), 400)
+		local prompt = promptFor(post)
+		prompt.ObjectText = zone.name
+		prompt.ActionText = "Unlock " .. Format.money(zone.cost)
+		prompt.MaxActivationDistance = 30
+		prompt.Triggered:Connect(function(player)
+			if player == plot.owner then
+				Island.ZoneTriggered:Fire(player, zone.id)
+			end
+		end)
+	end
+	model.Parent = container
+end
+
+---------------------------------------------------------------------------
+-- Whole plot
+---------------------------------------------------------------------------
+local function buildPlot(plot: Plot, player: Player)
+	local model = Instance.new("Model")
+	model.Name = "Island_" .. player.Name
+	model:SetAttribute("OwnerUserId", player.UserId)
+	plot.model = model
+
+	local zones = Instance.new("Folder")
+	zones.Name = "Zones"
+	zones.Parent = model
+	local buildings = Instance.new("Folder")
+	buildings.Name = "Buildings"
+	buildings.Parent = model
+
+	local origin = plot.origin
+	-- plaza, path and fountain on the starter island
+	Build.disc(model, origin * CFrame.new(0, 0.15, -5), 30, 0.3, PAVING, Enum.Material.Concrete)
+	Build.part({ Size = Vector3.new(14, 0.3, 70), CFrame = origin * CFrame.new(0, 0.15, 55), Color = PAVING, Material = Enum.Material.Concrete, Parent = model })
+	Build.disc(model, origin * CFrame.new(0, 1.6, -5), 6, 1.5, Color3.fromRGB(210, 210, 215), Enum.Material.Marble)
+	Build.disc(model, origin * CFrame.new(0, 1.7, -5), 5.2, 0.3, Color3.fromRGB(70, 190, 255), Enum.Material.Glass)
+	-- wooden dock towards the hub
+	Build.part({ Size = Vector3.new(10, 1, 50), CFrame = origin * CFrame.new(0, -Config.LandHeight + 1.5, 120), Color = Color3.fromRGB(150, 105, 65), Material = Enum.Material.WoodPlanks, Parent = model })
+
+	-- collect pad
+	local collect = Build.part({
+		Name = "CollectPad",
+		Size = Vector3.new(12, 1, 12),
+		CFrame = origin * CFrame.new(0, 0.5, 25),
+		Color = Color3.fromRGB(255, 210, 50),
+		Material = Enum.Material.Neon,
+		Parent = model,
+	})
+	Build.billboard(collect, "💰 COLLECT CASH", Color3.fromRGB(255, 240, 120), UDim2.fromOffset(220, 50), Vector3.new(0, 5, 0), 200)
+	local debounce = {}
+	collect.Touched:Connect(function(hit)
+		local character = hit:FindFirstAncestorOfClass("Model")
+		local toucher = character and Players:GetPlayerFromCharacter(character)
+		if toucher and toucher == plot.owner and not debounce[toucher] then
+			debounce[toucher] = true
+			Island.CollectTouched:Fire(toucher)
+			task.delay(1, function()
+				debounce[toucher] = nil
+			end)
+		end
+	end)
+
+	-- owner sign
+	local signPost = Build.part({ Size = Vector3.new(1, 14, 1), CFrame = origin * CFrame.new(-12, 7, 40), Color = Color3.fromRGB(140, 100, 60), Material = Enum.Material.Wood, Parent = model })
+	local isVip = Monetization.has(player, "VIP")
+	local signText = ("%s%s's Island"):format(if isVip then "👑 " else "", player.DisplayName)
+	local sign = Build.billboard(signPost, signText, if isVip then Color3.fromRGB(255, 215, 60) else Color3.fromRGB(255, 255, 255), UDim2.fromOffset(400, 70), Vector3.new(0, 12, 0), 600)
+	sign.Name = "OwnerSign"
+
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "IslandSpawn"
+	spawn.Anchored = true
+	spawn.Size = Vector3.new(8, 1, 8)
+	spawn.CFrame = origin * CFrame.new(0, 0.5, 55)
+	spawn.Transparency = 1
+	spawn.CanCollide = false
+	spawn.Duration = 0
+	spawn.Neutral = true
+	spawn.Enabled = false -- marker only; players are moved here on CharacterAdded
+	spawn.Parent = model
+	plot.spawn = spawn
+
+	for _, zone in Config.Zones do
+		renderZone(plot, zone)
+	end
+	for _, def in Config.Buildings do
+		renderBuilding(plot, def)
+	end
+	model.Parent = workspace
+end
+
+local function assignPlot(player: Player)
+	for _, plot in plots do
+		if not plot.owner then
+			plot.owner = player
+			plotByPlayer[player] = plot
+			buildPlot(plot, player)
+			if player.Character then
+				Island.teleport(player, player)
+			end
+			return
+		end
+	end
+	warn("[Island] no free plot for " .. player.Name)
+end
+
+local function releasePlot(player: Player)
+	local plot = plotByPlayer[player]
+	if not plot then
+		return
+	end
+	plotByPlayer[player] = nil
+	plot.owner = nil
+	if plot.model then
+		plot.model:Destroy()
+		plot.model = nil
+	end
+	plot.spawn = nil
+end
+
+---------------------------------------------------------------------------
+-- Public API
+---------------------------------------------------------------------------
+function Island.refreshBuilding(player: Player, buildingId: string)
+	local plot = plotByPlayer[player]
+	local def = Config.BuildingsById[buildingId]
+	if plot and def then
+		renderBuilding(plot, def)
+	end
+end
+
+function Island.refreshZones(player: Player)
+	local plot = plotByPlayer[player]
+	if not plot then
+		return
+	end
+	for _, zone in Config.Zones do
+		renderZone(plot, zone)
+	end
+	for _, def in Config.Buildings do
+		renderBuilding(plot, def)
+	end
+end
+
+function Island.hasPlot(player: Player): boolean
+	return plotByPlayer[player] ~= nil
+end
+
+-- Move `player` to `owner`'s island.
+function Island.teleport(player: Player, owner: Player): boolean
+	local plot = plotByPlayer[owner]
+	local character = player.Character
+	if not plot or not character then
+		return false
+	end
+	local offset = if player == owner then CFrame.new(0, 4, 55) else CFrame.new(math.random(-4, 4), 4, 60)
+	character:PivotTo(plot.origin * offset)
+	return true
+end
+
+function Island.start()
+	PlayerData.Loaded:Connect(assignPlot)
+	Players.PlayerRemoving:Connect(releasePlot)
+	local function watchCharacter(player: Player)
+		player.CharacterAdded:Connect(function()
+			task.defer(function()
+				if plotByPlayer[player] then
+					Island.teleport(player, player)
+				end
+			end)
+		end)
+	end
+	Players.PlayerAdded:Connect(watchCharacter)
+	for _, player in Players:GetPlayers() do
+		watchCharacter(player)
+	end
+	Monetization.PassGranted:Connect(function(player, key)
+		local plot = plotByPlayer[player]
+		if not plot or not plot.model then
+			return
+		end
+		if key == "VIP" then
+			local sign = plot.model:FindFirstChild("OwnerSign", true)
+			if sign then
+				sign.Text.Text = "👑 " .. player.DisplayName .. "'s Island"
+				sign.Text.TextColor3 = Color3.fromRGB(255, 215, 60)
+			end
+		end
+		for _, def in Config.Buildings do
+			if def.pass == key then
+				renderBuilding(plot, def)
+			end
+		end
+	end)
+end
+
+return Island
