@@ -13,7 +13,7 @@ don't need any models from Toolbox.
 | Feature | Details |
 | --- | --- |
 | Starter island + 3 unlockable areas | Starter Beach (free), Palm Bay ($25K), Millionaire Cove ($1.5M), Billionaire Bay ($500M) |
-| Your dream house | A 12-stage house in the middle of your island: construction site → beach cabin → family house → modern villa → billionaire palace, adding a garden, garage and car, pool, supercars, helipad with helicopter and a gold statue. Each stage adds +10% to all income |
+| Your dream house | A 12-stage house on its own land right behind your spawn point: construction site → beach cabin → family house → modern villa → billionaire palace, adding a garden, garage and car, pool, supercars, helipad with helicopter and a gold statue. Each stage adds +10% to all income |
 | Guided goals | A goal bar and a glowing golden beam always show what to do next, from "Build your Lemonade Stand" to "Max out the Gold Mega Mansion" |
 | 13 upgradeable buildings (+2 exclusive) | From Lemonade Stand to Superyacht, Private Jet Hangar and Gold Mega Mansion, each up to level 10, with build timers. Golden Casino needs *Premium Buildings*; VIP Sky Lounge needs *VIP* |
 | 15 collectible pets | 5 rarities across 3 eggs. Every pet has its own animated 3D model (flapping wings, wagging tails, snapping claws), shown in an egg-cracking hatch animation and in the Pets menu. Pets hop after you and add to your cash multiplier |
@@ -21,7 +21,7 @@ don't need any models from Toolbox.
 | 6 gamepasses | VIP Island, 2x Cash, Auto Collect, Premium Buildings, Extra Pet Slots, Fast Builder |
 | 6 developer products | 5K / 25K / 100K cash, 15-min 2x boost, Instant Building Upgrade, Pet Inventory Expansion |
 | Saving | DataStore with session locking, retries, autosave every 2 min and saving on shutdown. Robux purchases are saved right away and never granted twice |
-| Leaderboards | In-server `leaderstats` (Net Worth, Likes) plus a global top-10 board on the hub |
+| Leaderboards | In-server `leaderstats` (Net Worth, Likes), plus a board on every island showing the world top 10, this server's ranking, who you need to beat next and what it takes to reach the world top 10 |
 | Social | Visit any player's island and give it a like (one like per visitor per server) |
 
 ## Gameplay loop

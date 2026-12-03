@@ -86,18 +86,6 @@ local function buildHub()
 	spawn.Neutral = true
 	spawn.Parent = hub
 
-	-- global leaderboard board
-	local board = Build.part({
-		Name = "Leaderboard",
-		Size = Vector3.new(26, 32, 1.5),
-		CFrame = top * CFrame.new(0, 18, -40),
-		Color = Color3.fromRGB(30, 40, 70),
-		Parent = hub,
-	})
-	for _, x in { -12, 12 } do
-		Build.part({ Size = Vector3.new(1.5, 34, 1.5), CFrame = top * CFrame.new(x, 17, -40.5), Color = Color3.fromRGB(255, 200, 60), Material = Enum.Material.Metal, Parent = hub })
-	end
-
 	local title = Build.part({ Size = Vector3.new(1, 1, 1), CFrame = top * CFrame.new(0, 48, -40), Transparency = 1, CanCollide = false, Parent = hub })
 	Build.billboard(title, "🌴 BUILD A BILLIONAIRE ISLAND 🌴", Color3.fromRGB(255, 220, 70), UDim2.fromOffset(700, 110), Vector3.zero, 800)
 

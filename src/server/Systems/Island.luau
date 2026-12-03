@@ -21,8 +21,11 @@ Island.ZoneTriggered = Signal.new() -- (player, zoneId)
 Island.CollectTouched = Signal.new() -- (player)
 Island.HouseTriggered = Signal.new() -- (player)
 
--- the house lot sits in the middle of the starter island; its street side faces the spawn
-local HOUSE_LOT = CFrame.new(0, 0, -12) * CFrame.Angles(0, math.pi, 0)
+-- The house sits on its own stretch of land right behind the spawn point, on the
+-- hub side of the island. Its street side (-Z) faces the spawn.
+local HOUSE_CENTER = Vector3.new(0, 0, 84)
+local HOUSE_LOT = CFrame.new(HOUSE_CENTER)
+local HOME_LAND_RADIUS = 44
 
 local GRASS = Color3.fromRGB(95, 205, 85)
 local SAND = Color3.fromRGB(240, 220, 160)
@@ -217,6 +220,9 @@ local function renderZone(plot: Plot, zone)
 		for i = 1, 6 do
 			local angle = rng:NextNumber(0, math.pi * 2)
 			local cf = top * CFrame.new(math.cos(angle) * (zone.radius + 8), -2.5, math.sin(angle) * (zone.radius + 8))
+			if nearPad(zone.center + Vector3.new(math.cos(angle) * (zone.radius + 8), 0, math.sin(angle) * (zone.radius + 8))) then
+				continue
+			end
 			if i % 2 == 0 then
 				Build.rock(model, cf, rng:NextNumber(4, 8))
 			else
@@ -344,13 +350,41 @@ local function buildPlot(plot: Plot, player: Player)
 	buildings.Parent = model
 
 	local origin = plot.origin
-	-- path from the dock to the house
-	Build.part({ Size = Vector3.new(14, 0.3, 80), CFrame = origin * CFrame.new(0, 0.15, 52), Color = PAVING, Material = Enum.Material.Concrete, Parent = model })
+	-- home land behind the spawn (sits a hair lower so it never z-fights the main island)
+	local homeTop = origin * CFrame.new(HOUSE_CENTER.X, -0.03, HOUSE_CENTER.Z)
+	Build.disc(model, homeTop * CFrame.new(0, -3, 0), HOME_LAND_RADIUS + 12, 26, SAND, Enum.Material.Sand)
+	Build.disc(model, homeTop, HOME_LAND_RADIUS, 12, GRASS, Enum.Material.Grass)
+	for _, x in { -36, 36 } do
+		Build.palmTree(model, origin * CFrame.new(x, 0, HOUSE_CENTER.Z + 10))
+	end
+	-- plaza in the middle of the island + path from it past the collect pad to the spawn
+	Build.disc(model, origin * CFrame.new(0, 0.15, -8), 24, 0.3, PAVING, Enum.Material.Concrete)
+	Build.part({ Size = Vector3.new(14, 0.3, 46), CFrame = origin * CFrame.new(0, 0.15, 35), Color = PAVING, Material = Enum.Material.Concrete, Parent = model })
 	local house = Instance.new("Model")
 	house.Name = "House"
 	house.Parent = model
-	-- wooden dock towards the hub
-	Build.part({ Size = Vector3.new(10, 1, 50), CFrame = origin * CFrame.new(0, -Config.LandHeight + 1.5, 120), Color = Color3.fromRGB(150, 105, 65), Material = Enum.Material.WoodPlanks, Parent = model })
+	-- wooden dock behind the house, towards the hub
+	Build.part({ Size = Vector3.new(10, 1, 50), CFrame = origin * CFrame.new(0, -Config.LandHeight + 1.5, 160), Color = Color3.fromRGB(150, 105, 65), Material = Enum.Material.WoodPlanks, Parent = model })
+
+	-- island leaderboard beside the path, turned to face the spawn (filled in by Leaderboard.luau)
+	local boardCf = origin * CFrame.lookAt(Vector3.new(-28, 0, 14), Vector3.new(0, 0, 55))
+	local board = Build.part({
+		Name = "IslandLeaderboard",
+		Size = Vector3.new(26, 18, 1),
+		CFrame = boardCf * CFrame.new(0, 13, 0),
+		Color = Color3.fromRGB(30, 40, 70),
+		Parent = model,
+	})
+	board:SetAttribute("OwnerUserId", player.UserId)
+	local frameGold = Color3.fromRGB(255, 200, 60)
+	Build.part({ Size = Vector3.new(28, 1.2, 1.6), CFrame = boardCf * CFrame.new(0, 22.6, 0), Color = frameGold, Material = Enum.Material.Metal, Parent = model })
+	Build.part({ Size = Vector3.new(28, 1.2, 1.6), CFrame = boardCf * CFrame.new(0, 3.4, 0), Color = frameGold, Material = Enum.Material.Metal, Parent = model })
+	for _, x in { -13.6, 13.6 } do
+		Build.part({ Size = Vector3.new(1.4, 23, 1.6), CFrame = boardCf * CFrame.new(x, 11.5, 0), Color = frameGold, Material = Enum.Material.Metal, Parent = model })
+		Build.part({ Shape = Enum.PartType.Ball, Size = Vector3.new(2.2, 2.2, 2.2), CFrame = boardCf * CFrame.new(x, 23.6, 0), Color = Color3.fromRGB(255, 230, 120), Material = Enum.Material.Neon, Parent = model })
+	end
+	local trophy = Build.part({ Size = Vector3.new(1, 1, 1), CFrame = boardCf * CFrame.new(0, 27, 0), Transparency = 1, CanCollide = false, Parent = model })
+	Build.billboard(trophy, "🏆", Color3.fromRGB(255, 220, 80), UDim2.fromOffset(90, 90), Vector3.zero, 400)
 
 	-- collect pad: a giant gold coin platform ringed with cash
 	local padCf = origin * CFrame.new(0, 0, 25)
@@ -521,7 +555,7 @@ function Island.teleport(player: Player, owner: Player): boolean
 	if not plot or not character then
 		return false
 	end
-	local offset = if player == owner then CFrame.new(0, 4, 55) else CFrame.new(math.random(-4, 4), 4, 60)
+	local offset = if player == owner then CFrame.new(0, 4, 55) else CFrame.new(math.random(-4, 4), 4, 50)
 	character:PivotTo(plot.origin * offset)
 	return true
 end
