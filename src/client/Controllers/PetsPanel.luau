@@ -2,9 +2,11 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local PetModels = require(ReplicatedStorage.Shared.PetModels)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Lib = script.Parent.Parent.Lib
 local UI = require(Lib.UI)
+local Viewport = require(Lib.Viewport)
 local State = require(Lib.State)
 local Remotes = require(Lib.Remotes)
 
@@ -19,9 +21,8 @@ function PetsPanel.start()
 	})
 	for _, egg in Config.Eggs do
 		local card = UI.new("Frame", { Size = UDim2.fromOffset(180, 110), BackgroundColor3 = UI.Colors.PanelLight, Parent = eggRow }, { UI.corner(14), UI.stroke(egg.color, 3) })
-		UI.new("Frame", { Size = UDim2.fromOffset(34, 44), Position = UDim2.fromOffset(10, 8), BackgroundColor3 = egg.color, Parent = card }, {
-			UI.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
-		})
+		local eggIcon = Viewport.new({ Size = UDim2.fromOffset(50, 54), Position = UDim2.fromOffset(2, 4), Parent = card })
+		Viewport.show(eggIcon, PetModels.egg(egg.id), 1.0)
 		UI.label({ Text = egg.name, Size = UDim2.new(1, -60, 0, 26), Position = UDim2.fromOffset(52, 8), TextXAlignment = Enum.TextXAlignment.Left, Parent = card })
 		UI.label({ Text = Format.money(egg.cost), Size = UDim2.new(1, -60, 0, 22), Position = UDim2.fromOffset(52, 34), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(255, 230, 120), Parent = card })
 		UI.button({ Text = "Hatch!", Color = UI.Colors.Pink, Size = UDim2.new(1, -16, 0, 40), Position = UDim2.fromOffset(8, 62), Parent = card }, function()
@@ -79,9 +80,8 @@ function PetsPanel.start()
 					BackgroundColor3 = if equipped then Color3.fromRGB(50, 120, 70) else UI.Colors.PanelLight,
 					Parent = grid,
 				}, { UI.corner(12), UI.stroke(rarity.color, 3) })
-				UI.new("Frame", { Size = UDim2.fromOffset(36, 36), Position = UDim2.fromOffset(8, 8), BackgroundColor3 = def.color, Parent = card }, {
-					UI.new("UICorner", { CornerRadius = UDim.new(1, 0) }),
-				})
+				local icon = Viewport.new({ Size = UDim2.fromOffset(48, 48), Position = UDim2.fromOffset(2, 2), Parent = card })
+				Viewport.show(icon, PetModels.build(def.id), 1.05)
 				UI.label({ Text = def.name, Size = UDim2.new(1, -54, 0, 22), Position = UDim2.fromOffset(50, 6), TextXAlignment = Enum.TextXAlignment.Left, Parent = card })
 				UI.label({ Text = ("x%.2f"):format(def.boost), Size = UDim2.new(1, -54, 0, 18), Position = UDim2.fromOffset(50, 28), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = rarity.color, Parent = card })
 				UI.button({

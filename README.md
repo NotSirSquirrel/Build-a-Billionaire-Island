@@ -16,7 +16,8 @@ don't need any models from Toolbox.
 | Your dream house | A 12-stage house in the middle of your island: construction site → beach cabin → family house → modern villa → billionaire palace, adding a garden, garage and car, pool, supercars, helipad with helicopter and a gold statue. Each stage adds +10% to all income |
 | Guided goals | A goal bar and a glowing golden beam always show what to do next, from "Build your Lemonade Stand" to "Max out the Gold Mega Mansion" |
 | 13 upgradeable buildings (+2 exclusive) | From Lemonade Stand to Superyacht, Private Jet Hangar and Gold Mega Mansion, each up to level 10, with build timers. Golden Casino needs *Premium Buildings*; VIP Sky Lounge needs *VIP* |
-| 15 collectible pets | 5 rarities across 3 eggs. Pets follow you around and add to your cash multiplier |
+| 15 collectible pets | 5 rarities across 3 eggs. Every pet has its own animated 3D model (flapping wings, wagging tails, snapping claws), shown in an egg-cracking hatch animation and in the Pets menu. Pets hop after you and add to your cash multiplier |
+| Construction crews | Mini builders in hard hats walk around anything being built and hammer it, with sparks and dust |
 | 6 gamepasses | VIP Island, 2x Cash, Auto Collect, Premium Buildings, Extra Pet Slots, Fast Builder |
 | 6 developer products | 5K / 25K / 100K cash, 15-min 2x boost, Instant Building Upgrade, Pet Inventory Expansion |
 | Saving | DataStore with session locking, retries, autosave every 2 min and saving on shutdown. Robux purchases are saved right away and never granted twice |

@@ -118,6 +118,25 @@ function Guide.start()
 	local goalLabel = UI.label({ Text = "", Size = UDim2.new(1, -20, 0, 36), Position = UDim2.fromOffset(10, 4), Parent = bar })
 	local hintLabel = UI.label({ Text = "", Size = UDim2.new(1, -20, 0, 24), Position = UDim2.fromOffset(10, 40), Font = Enum.Font.GothamBold, TextColor3 = Color3.fromRGB(60, 30, 0), Parent = bar })
 	hintLabel:FindFirstChildOfClass("UIStroke"):Destroy()
+	goalLabel.Size = UDim2.new(1, -60, 0, 36)
+	hintLabel.Size = UDim2.new(1, -60, 0, 24)
+
+	-- X hides the goal bar and the beam; the small 🎯 button brings them back
+	local hidden = false
+	local reopen = UI.button({
+		Text = "🎯",
+		Color = Color3.fromRGB(255, 190, 40),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 136),
+		Size = UDim2.fromOffset(56, 44),
+		Visible = false,
+		Parent = UI.root,
+	}, function()
+		hidden = false
+	end)
+	UI.button({ Text = "X", Color = UI.Colors.Red, Size = UDim2.fromOffset(40, 40), Position = UDim2.new(1, -46, 0.5, -20), Parent = bar }, function()
+		hidden = true
+	end)
 
 	-- world pointer: beam from the player to the target + bouncing arrow
 	local beam = Instance.new("Beam")
@@ -193,6 +212,12 @@ function Guide.start()
 			continue
 		end
 		local index, step = currentStep(data)
+		reopen.Visible = hidden and step ~= nil
+		if hidden then
+			bar.Visible = false
+			targetPosition = nil
+			continue
+		end
 		if not step then
 			bar.Visible = false
 			targetPosition = nil
@@ -204,7 +229,7 @@ function Guide.start()
 		local island = myIsland()
 		local cost = costOf(step, data)
 		local target: BasePart? = nil
-		local collectPad = island and island:FindFirstChild("CollectPad") :: BasePart?
+		local collectPad = island and island:FindFirstChild("CollectPad", true) :: BasePart?
 
 		if step.kind == "build" then
 			local folder = island and island:FindFirstChild("Buildings")

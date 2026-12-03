@@ -352,16 +352,61 @@ local function buildPlot(plot: Plot, player: Player)
 	-- wooden dock towards the hub
 	Build.part({ Size = Vector3.new(10, 1, 50), CFrame = origin * CFrame.new(0, -Config.LandHeight + 1.5, 120), Color = Color3.fromRGB(150, 105, 65), Material = Enum.Material.WoodPlanks, Parent = model })
 
-	-- collect pad
+	-- collect pad: a giant gold coin platform ringed with cash
+	local padCf = origin * CFrame.new(0, 0, 25)
+	local gold = Color3.fromRGB(255, 200, 40)
+	local cashGreen = Color3.fromRGB(70, 200, 90)
+	local padModel = Instance.new("Model")
+	padModel.Name = "CollectArea"
+	padModel.Parent = model
+	Build.disc(padModel, padCf * CFrame.new(0, 0.4, 0), 9.2, 0.4, Color3.fromRGB(60, 255, 120), Enum.Material.Neon).Name = "CollectRing"
+	Build.disc(padModel, padCf * CFrame.new(0, 1, 0), 8, 1, gold, Enum.Material.Metal)
+	Build.disc(padModel, padCf * CFrame.new(0, 1.1, 0), 6.6, 0.12, Color3.fromRGB(255, 225, 90), Enum.Material.Metal)
+	Build.disc(padModel, padCf * CFrame.new(0, 1.15, 0), 5.6, 0.1, gold, Enum.Material.Metal)
+	-- big "$" printed on top of the coin
+	local face = Build.part({ Size = Vector3.new(10, 0.05, 10), CFrame = padCf * CFrame.new(0, 1.22, 0) * CFrame.Angles(0, math.pi, 0), Transparency = 1, CanCollide = false, Parent = padModel })
+	local topGui = Instance.new("SurfaceGui")
+	topGui.Face = Enum.NormalId.Top
+	topGui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	topGui.PixelsPerStud = 25
+	topGui.LightInfluence = 0
+	local dollar = Instance.new("TextLabel")
+	dollar.BackgroundTransparency = 1
+	dollar.Size = UDim2.fromScale(1, 1)
+	dollar.Font = Enum.Font.FredokaOne
+	dollar.TextScaled = true
+	dollar.Text = "$"
+	dollar.TextColor3 = Color3.fromRGB(200, 120, 0)
+	dollar.TextStrokeColor3 = Color3.fromRGB(255, 240, 160)
+	dollar.TextStrokeTransparency = 0
+	dollar.Parent = topGui
+	topGui.Parent = face
+	-- cash bundles and coin stacks around the edge
+	for i = 0, 7 do
+		local angle = i / 8 * math.pi * 2 + math.pi / 8
+		local spot = padCf * CFrame.new(math.cos(angle) * 10.6, 0, math.sin(angle) * 10.6) * CFrame.Angles(0, -angle, 0)
+		if i % 2 == 0 then
+			for h = 0, 2 + (i // 2) % 2 do
+				Build.part({ Size = Vector3.new(2.4, 0.45, 1.2), CFrame = spot * CFrame.new(0, 0.25 + h * 0.47, 0) * CFrame.Angles(0, h * 0.2, 0), Color = cashGreen, Parent = padModel })
+				Build.part({ Size = Vector3.new(0.4, 0.47, 1.22), CFrame = spot * CFrame.new(0, 0.25 + h * 0.47, 0) * CFrame.Angles(0, h * 0.2, 0), Color = Color3.fromRGB(240, 240, 230), CanCollide = false, Parent = padModel })
+			end
+		else
+			for h = 0, 4 do
+				Build.disc(padModel, spot * CFrame.new(0, 0.3 + h * 0.3, 0), 0.9, 0.28, gold, Enum.Material.Metal)
+			end
+		end
+	end
+	-- invisible hitbox: touching anywhere on the coin collects
 	local collect = Build.part({
 		Name = "CollectPad",
-		Size = Vector3.new(12, 1, 12),
-		CFrame = origin * CFrame.new(0, 0.5, 25),
-		Color = Color3.fromRGB(255, 210, 50),
-		Material = Enum.Material.Neon,
-		Parent = model,
+		Size = Vector3.new(17, 5, 17),
+		CFrame = padCf * CFrame.new(0, 2.5, 0),
+		Transparency = 1,
+		CanCollide = false,
+		Parent = padModel,
 	})
-	Build.billboard(collect, "💰 COLLECT CASH", Color3.fromRGB(255, 240, 120), UDim2.fromOffset(220, 50), Vector3.new(0, 5, 0), 200)
+	local label = Build.billboard(collect, "💰 COLLECT CASH", Color3.fromRGB(255, 240, 120), UDim2.fromOffset(260, 70), Vector3.new(0, 9, 0), 250)
+	label.Name = "CollectLabel"
 	local debounce = {}
 	collect.Touched:Connect(function(hit)
 		local character = hit:FindFirstAncestorOfClass("Model")
