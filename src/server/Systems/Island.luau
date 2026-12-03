@@ -580,8 +580,12 @@ local function buildPlot(plot: Plot, player: Player)
 	estate.Parent = model
 	buildEstateGrounds(plot, estate, player)
 
-	-- island leaderboard beside the path, turned to face the spawn (filled in by Leaderboard.luau)
-	local boardCf = origin * CFrame.lookAt(Vector3.new(-28, 0, 14), Vector3.new(0, 0, 55))
+	-- island leaderboard standing straight beside the spawn -> collect pad path,
+	-- facing the path so you read it every time you walk to collect
+	-- (filled in by Leaderboard.luau)
+	local boardCf = origin * CFrame.lookAt(Vector3.new(24, 0, 32), Vector3.new(0, 0, 32))
+	Build.part({ Size = Vector3.new(6, 0.6, 32), CFrame = origin * CFrame.new(24.5, 0.3, 32), Color = PAVING, Material = Enum.Material.Concrete, Parent = model })
+	Build.part({ Size = Vector3.new(14, 0.3, 6), CFrame = origin * CFrame.new(14.5, 0.15, 32), Color = PAVING, Material = Enum.Material.Concrete, Parent = model })
 	local board = Build.part({
 		Name = "IslandLeaderboard",
 		Size = Vector3.new(26, 18, 1),

@@ -86,6 +86,20 @@ and the server checks the price, level, area, gamepass and cooldown before chang
 
 Prices are starting points to test, not proven best-sellers.
 
+## Publishing checklist
+
+1. **Playtest in Studio first.** Open the Output window (View → Output) and fix any red errors.
+   Try a 2-player test (Test → Clients and Servers → 2 players) to check visiting, liking and plots.
+2. **File → Publish to Roblox** (create a new experience).
+3. **Game Settings → Security → Enable Studio Access to API Services** (saving + leaderboards).
+4. **Game Settings → Places → Max Players = 8.** The game has 8 island plots (`Config.MaxPlots`).
+5. **Create the 6 passes and 6 developer products** in the Creator Hub, paste their ids into
+   `src/shared/Config.luau`, then sync/publish again. Until then the store buttons say "not set up".
+6. If the game is owned by a **group**, put your user id in `ADMIN_USER_IDS` (`src/server/Systems/Admin.luau`).
+7. In the Creator Hub: fill in the **Maturity & Compliance questionnaire**, add a description,
+   the icon (`marketing/icon.png`) and thumbnails (`marketing/thumbnail-*.png`), pick the genre and devices.
+8. **Make it Public** (Creator Hub → your experience → Configure → Public), then join from the website to test the live game.
+
 ## Admin / testing tools
 
 Admins get a red **🛠 Admin** button under the menu, plus chat commands. You are an admin automatically:
