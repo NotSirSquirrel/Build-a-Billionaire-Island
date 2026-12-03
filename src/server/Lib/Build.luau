@@ -326,7 +326,7 @@ end
 function STYLE.yacht(model: Model, base: CFrame, def, level: number)
 	-- the pad is the dock; the yacht floats beside it, out at sea
 	local length = 44 + level * 3
-	local hull = base * CFrame.new(0, -5, -22)
+	local hull = base * CFrame.new(0, -5, 22) -- behind the dock, out at sea
 	Build.part({ Size = Vector3.new(length, 6, 13), CFrame = hull, Color = def.color, Parent = model })
 	Build.part({ ClassName = "WedgePart", Size = Vector3.new(13, 6, 12), CFrame = hull * CFrame.new(length / 2 + 6, 0, 0) * CFrame.Angles(0, math.pi / 2, 0), Color = def.color, Parent = model })
 	Build.part({ Size = Vector3.new(length + 0.2, 1.2, 13.2), CFrame = hull * CFrame.new(0, -1.5, 0), Color = def.accent, Parent = model })
@@ -345,12 +345,12 @@ function STYLE.yacht(model: Model, base: CFrame, def, level: number)
 		Build.part({ Size = Vector3.new(4, 0.45, 0.8), CFrame = hull * CFrame.new(-length / 2 + 6, 3.45, 0), Color = Color3.fromRGB(255, 255, 255), CanCollide = false, Parent = model })
 	end
 	-- gangway from the dock
-	Build.part({ Size = Vector3.new(3, 0.5, 12), CFrame = base * CFrame.new(0, -1.5, -12) * CFrame.Angles(math.rad(-20), 0, 0), Color = Color3.fromRGB(200, 200, 205), Material = Enum.Material.Metal, Parent = model })
+	Build.part({ Size = Vector3.new(3, 0.5, 12), CFrame = base * CFrame.new(0, -1.5, 12) * CFrame.Angles(math.rad(20), 0, 0), Color = Color3.fromRGB(200, 200, 205), Material = Enum.Material.Metal, Parent = model })
 	return top - 2
 end
 
-function Build.building(def, level: number, base: CFrame): (Model, number)
-	local model = Instance.new("Model")
+function Build.building(def, level: number, base: CFrame, into: Model?): (Model, number)
+	local model = into or Instance.new("Model")
 	model.Name = def.id
 	local generator = STYLE[def.style] or STYLE.shop
 	local height = generator(model, base, def, level)

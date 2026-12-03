@@ -43,45 +43,71 @@ local function toast(message: string, kind: string)
 	end
 end
 
+local currentReveal: GuiObject? = nil
+
 local function hatchReveal(petId: string)
 	local pet = Config.PetsById[petId]
 	if not pet then
 		return
 	end
+	if currentReveal then
+		currentReveal:Destroy()
+	end
 	local rarity = Config.Rarities[pet.rarity]
-	local frame = UI.new("Frame", {
+	-- the whole card is a button: click anywhere (or the X) to close it
+	local card = UI.new("TextButton", {
+		Text = "",
+		AutoButtonColor = false,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.45),
-		Size = UDim2.fromOffset(340, 260),
+		Position = UDim2.fromScale(0.5, 0.42),
+		Size = UDim2.fromOffset(230, 170),
 		BackgroundColor3 = UI.Colors.Panel,
 		ZIndex = 20,
 		Parent = UI.root,
-	}, { UI.corner(20), UI.stroke(rarity.color, 6) })
+	}, { UI.corner(16), UI.stroke(rarity.color, 4) })
+	currentReveal = card
+
 	local orb = UI.new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 20),
-		Size = UDim2.fromOffset(110, 110),
+		Position = UDim2.new(0.5, 0, 0, 12),
+		Size = UDim2.fromOffset(64, 64),
 		BackgroundColor3 = pet.color,
 		ZIndex = 21,
-		Parent = frame,
-	}, { UI.new("UICorner", { CornerRadius = UDim.new(1, 0) }), UI.stroke(Color3.fromRGB(15, 15, 25), 4) })
+		Parent = card,
+	}, { UI.new("UICorner", { CornerRadius = UDim.new(1, 0) }), UI.stroke(Color3.fromRGB(15, 15, 25), 3) })
 	UI.label({ Text = "👀", Size = UDim2.fromScale(0.6, 0.4), Position = UDim2.fromScale(0.2, 0.2), ZIndex = 22, Parent = orb })
-	UI.label({ Text = pet.name, Position = UDim2.fromOffset(10, 140), Size = UDim2.new(1, -20, 0, 44), ZIndex = 21, Parent = frame })
+	UI.label({ Text = pet.name, Position = UDim2.fromOffset(10, 82), Size = UDim2.new(1, -20, 0, 32), ZIndex = 21, Parent = card })
 	UI.label({
 		Text = ("%s · x%.2f cash"):format(pet.rarity, pet.boost),
-		Position = UDim2.fromOffset(10, 190),
-		Size = UDim2.new(1, -20, 0, 34),
+		Position = UDim2.fromOffset(10, 118),
+		Size = UDim2.new(1, -20, 0, 24),
 		TextColor3 = rarity.color,
 		ZIndex = 21,
-		Parent = frame,
+		Parent = card,
 	})
-	local scale = UI.new("UIScale", { Scale = 0, Parent = frame })
-	TweenService:Create(scale, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-	TweenService:Create(orb, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Rotation = 12 }):Play()
-	task.delay(2.4, function()
-		TweenService:Create(scale, TweenInfo.new(0.25), { Scale = 0 }):Play()
-		Debris:AddItem(frame, 0.3)
-	end)
+	UI.label({ Text = "tap to close", Position = UDim2.fromOffset(10, 146), Size = UDim2.new(1, -20, 0, 16), TextColor3 = Color3.fromRGB(170, 180, 210), ZIndex = 21, Parent = card })
+
+	local scale = UI.new("UIScale", { Scale = 0, Parent = card })
+	local closed = false
+	local function close()
+		if closed then
+			return
+		end
+		closed = true
+		if currentReveal == card then
+			currentReveal = nil
+		end
+		TweenService:Create(scale, TweenInfo.new(0.15), { Scale = 0 }):Play()
+		Debris:AddItem(card, 0.2)
+	end
+
+	local closeButton = UI.button({ Text = "X", Color = UI.Colors.Red, Size = UDim2.fromOffset(32, 32), Position = UDim2.new(1, -38, 0, 6), ZIndex = 23, Parent = card }, close)
+	closeButton.TextSize = 18
+	card.Activated:Connect(close)
+
+	TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	TweenService:Create(orb, TweenInfo.new(1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Rotation = 12 }):Play()
+	task.delay(4, close)
 end
 
 function Notifications.start()

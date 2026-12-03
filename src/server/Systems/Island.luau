@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Build = require(script.Parent.Parent.Lib.Build)
+local Models = require(script.Parent.Parent.Lib.Models)
 local Signal = require(script.Parent.Parent.Lib.Signal)
 local Net = require(script.Parent.Parent.Lib.Net)
 local PlayerData = require(script.Parent.PlayerData)
@@ -73,7 +74,12 @@ local function renderBuilding(plot: Plot, def)
 
 	local state = profile.buildings[def.id]
 	local level = state.level
-	local base = landTop(plot, def.offset) * CFrame.new(0, 0.6, 0)
+	-- face the centre of the building's area so the front is what players see
+	local zoneCenter = Config.Zones[def.zone].center
+	local from = Vector3.new(def.offset.X, 0, def.offset.Z)
+	local toward = Vector3.new(zoneCenter.X, 0, zoneCenter.Z)
+	local facing = if (toward - from).Magnitude > 1 then CFrame.lookAt(from, toward) else CFrame.new(from)
+	local base = plot.origin * facing * CFrame.new(0, 0.6, 0)
 
 	local folder = Instance.new("Model")
 	folder.Name = def.id
@@ -90,7 +96,7 @@ local function renderBuilding(plot: Plot, def)
 	local labelColor = Color3.fromRGB(255, 255, 255)
 	local height = 6
 	if level > 0 then
-		local model, h = Build.building(def, level, base)
+		local model, h = Models.building(def, level, base)
 		model.Parent = folder
 		height = h
 		label = ("%s\n<font color=\"#7CFF7C\">Lv %d · %s/s</font>"):format(def.name, level, Format.money(Config.incomeAt(def, level)))
