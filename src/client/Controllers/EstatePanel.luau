@@ -91,6 +91,15 @@ function EstatePanel.start()
 		table.insert(rows, entry)
 	end
 
+	local hint = UI.label({
+		Text = "",
+		Size = UDim2.new(1, -12, 0, 56),
+		LayoutOrder = 999,
+		Font = Enum.Font.GothamBold,
+		TextColor3 = Color3.fromRGB(255, 220, 160),
+		Parent = body,
+	})
+
 	local function setButton(button: TextButton, text: string, color: Color3)
 		button.Text = text
 		button.BackgroundColor3 = color
@@ -120,9 +129,21 @@ function EstatePanel.start()
 			button.BackgroundTransparency = if key == current then 0 else 0.45
 		end
 
+		local hidden = 0
 		for _, entry in rows do
-			entry.row.Visible = entry.kind == current
-			if not entry.row.Visible then
+			-- only show what you've built and what you can build right now
+			local shown = entry.kind == current
+			if shown and entry.level then
+				shown = entry.level <= home.level + 1
+			elseif shown then
+				local item = entry.item
+				shown = items[item.id] == true or (busy and home.building == item.id) or Config.estateCanBuild(home, item)
+				if not shown then
+					hidden += 1
+				end
+			end
+			entry.row.Visible = shown
+			if not shown then
 				continue
 			end
 			if entry.level then
@@ -144,6 +165,8 @@ function EstatePanel.start()
 				end
 			else
 				local item = entry.item
+				local isNew = not items[item.id] and item.house == home.level
+				entry.title.Text = (if isNew then "🆕 " else "") .. item.name
 				local where = if item.kind == "furniture" then "inside your house" else "on your estate"
 				entry.info.Text = ("%s · <font color=\"#7CFF7C\">%s</font> · %s"):format(item.description, pct(Config.EstateBonus[item.kind]), where)
 				local canBuild, reason = Config.estateCanBuild(home, item)
@@ -161,6 +184,18 @@ function EstatePanel.start()
 				end
 			end
 		end
+
+		local nextLevel = Config.HouseLevels[home.level + 1]
+		if current == "house" then
+			hint.Text = if nextLevel then "⬆️ Every house upgrade unlocks new builds and furniture!" else "👑 Your house is maxed out!"
+		elseif hidden > 0 and nextLevel then
+			hint.Text = ("🔒 %d more unlock as you upgrade your house (next: %s)"):format(hidden, nextLevel.name)
+		elseif hidden > 0 then
+			hint.Text = ("🔒 %d more unlock when you build what they need"):format(hidden)
+		else
+			hint.Text = ""
+		end
+		hint.Visible = hint.Text ~= ""
 	end
 
 	State.observe(refresh)

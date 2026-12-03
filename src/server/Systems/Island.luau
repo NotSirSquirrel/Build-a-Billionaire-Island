@@ -396,6 +396,11 @@ local function renderItem(plot: Plot, item)
 		return
 	end
 
+	local canBuild = Config.estateCanBuild(home, item)
+	if not canBuild and not building then
+		return -- not unlocked yet: the lot appears once you can build it
+	end
+
 	local shares = Estate.SHARES_LOT[item.id]
 	if building then
 		local scaffold = Build.part({
@@ -411,15 +416,14 @@ local function renderItem(plot: Plot, item)
 		scaffold.CastShadow = false
 	end
 
-	local canBuild, reason = Config.estateCanBuild(home, item)
-	local available = canBuild or building
+	local isNew = item.house == home.level -- unlocked by your latest house upgrade
 	-- an empty roped-off lot
 	if not shares then
-		local edge = if available then Color3.fromRGB(255, 220, 80) else Color3.fromRGB(170, 170, 180)
+		local edge = Color3.fromRGB(255, 220, 80)
 		Build.part({
 			Size = Vector3.new(size.X, 0.1, size.Z),
 			CFrame = c * CFrame.new(0, 0.05, 0),
-			Color = if available then Color3.fromRGB(255, 245, 200) else Color3.fromRGB(200, 205, 210),
+			Color = Color3.fromRGB(255, 245, 200),
 			Material = Enum.Material.SmoothPlastic,
 			Transparency = 0.55,
 			CanCollide = false,
@@ -444,22 +448,21 @@ local function renderItem(plot: Plot, item)
 		Name = "EstateSign",
 		Size = Vector3.new(5, 3, 0.4),
 		CFrame = signCf * CFrame.new(0, 5.5, 0),
-		Color = if available then Color3.fromRGB(255, 210, 70) else Color3.fromRGB(170, 170, 180),
+		Color = Color3.fromRGB(255, 210, 70),
 		Parent = model,
 	})
 	local bonus = math.floor(Config.EstateBonus.outdoor * 100 + 0.5)
 	local label
 	if building then
 		label = ("%s %s\n<font color=\"#FFA94D\">🔨 Building...</font>"):format(item.icon, item.name)
-	elseif canBuild then
-		label = ("%s %s\n<font color=\"#7CFF7C\">%s · +%d%% income</font>"):format(item.icon, item.name, Format.money(item.cost), bonus)
 	else
-		label = ("%s %s\n<font color=\"#C8C8D2\">🔒 %s</font>"):format(item.icon, item.name, reason or "Locked")
+		label = ("%s%s %s\n<font color=\"#7CFF7C\">%s · +%d%% income</font>"):format(
+			if isNew then "🆕 " else "", item.icon, item.name, Format.money(item.cost), bonus)
 	end
 	Build.billboard(board, label, Color3.fromRGB(255, 255, 255), UDim2.fromOffset(230, 70), Vector3.new(0, 3.5, 0), 140)
 	local prompt = promptFor(board)
 	prompt.ObjectText = item.name
-	prompt.ActionText = if building then "Under construction..." elseif canBuild then "Build " .. Format.money(item.cost) else (reason or "Locked")
+	prompt.ActionText = if building then "Under construction..." else "Build " .. Format.money(item.cost)
 	prompt.Triggered:Connect(function(player)
 		if ownerCheck(plot, player) then
 			Island.HouseTriggered:Fire(player, item.id)

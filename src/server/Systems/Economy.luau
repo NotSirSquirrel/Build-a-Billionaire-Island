@@ -106,6 +106,20 @@ function Economy.upgrade(player: Player, buildingId: unknown)
 	PlayerData.markDirty(player)
 end
 
+local function announceUnlocks(player: Player, home, id: string)
+	local unlocked = Config.estateNewlyUnlocked(home, id)
+	if #unlocked == 0 then
+		return
+	end
+	local names = {}
+	for _, item in unlocked do
+		table.insert(names, item.icon .. " " .. item.name)
+	end
+	task.delay(1.5, function()
+		Net.notify(player, "🆕 New builds unlocked: " .. table.concat(names, ", "), "success")
+	end)
+end
+
 local function bonusText(kind: string): string
 	return ("+%d%% income"):format(math.floor(Config.EstateBonus[kind] * 100 + 0.5))
 end
@@ -162,6 +176,7 @@ function Economy.buildEstate(player: Player, id: unknown)
 			home.items[id] = true
 		end
 		Net.notify(player, ("%s %s added! %s"):format(icon, name, bonusText(if item then item.kind else "house")), "success")
+		announceUnlocks(player, home, id)
 		Island.refreshEstate(player, id)
 	else
 		home.building = id
@@ -238,6 +253,7 @@ local function tick(player: Player, profile, dt: number)
 				Net.notify(player, ("%s %s finished! %s"):format(item.icon, item.name, bonusText(item.kind)), "success")
 			end
 		end
+		announceUnlocks(player, home, id)
 		Island.refreshEstate(player, id)
 		PlayerData.markDirty(player)
 	end

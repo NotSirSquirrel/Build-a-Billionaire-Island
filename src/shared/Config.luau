@@ -167,6 +167,19 @@ function Config.estateBonus(home): number
 	return bonus
 end
 
+-- Items that just became buildable because `id` ("House" or an item id) finished.
+function Config.estateNewlyUnlocked(home, id: string): { any }
+	local list = {}
+	for _, item in Config.EstateItems do
+		local canBuild = Config.estateCanBuild(home, item)
+		local fromThis = if id == "House" then item.house == home.level else item.needs == id
+		if canBuild and fromThis then
+			table.insert(list, item)
+		end
+	end
+	return list
+end
+
 -- Things finished / things there are to build.
 function Config.estateProgress(home): (number, number)
 	local built = home.level or 0
