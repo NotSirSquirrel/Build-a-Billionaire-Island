@@ -10,6 +10,7 @@ return {
 	"Collect",
 	"Upgrade", -- (buildingId)
 	"UnlockZone", -- (zoneId)
+	"BuildHome",
 	"HatchEgg", -- (eggId)
 	"EquipPet", -- (uid)
 	"UnequipPet", -- (uid)

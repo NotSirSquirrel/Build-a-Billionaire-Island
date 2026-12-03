@@ -91,6 +91,10 @@ local function applyProduct(player: Player, profile, product)
 				finished += 1
 			end
 		end
+		if profile.home.readyAt then
+			profile.home.readyAt = 0
+			finished += 1
+		end
 		if finished == 0 then
 			-- nothing under construction: refund as a cash bonus so the purchase is never wasted
 			local bonus = 5000

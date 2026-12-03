@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Build = require(script.Parent.Parent.Lib.Build)
 local Models = require(script.Parent.Parent.Lib.Models)
+local House = require(script.Parent.Parent.Lib.House)
 local Signal = require(script.Parent.Parent.Lib.Signal)
 local Net = require(script.Parent.Parent.Lib.Net)
 local PlayerData = require(script.Parent.PlayerData)
@@ -18,6 +19,10 @@ local Island = {}
 Island.PadTriggered = Signal.new() -- (player, buildingId)
 Island.ZoneTriggered = Signal.new() -- (player, zoneId)
 Island.CollectTouched = Signal.new() -- (player)
+Island.HouseTriggered = Signal.new() -- (player)
+
+-- the house lot sits in the middle of the starter island; its street side faces the spawn
+local HOUSE_LOT = CFrame.new(0, 0, -12) * CFrame.Angles(0, math.pi, 0)
 
 local GRASS = Color3.fromRGB(95, 205, 85)
 local SAND = Color3.fromRGB(240, 220, 160)
@@ -245,6 +250,84 @@ local function renderZone(plot: Plot, zone)
 end
 
 ---------------------------------------------------------------------------
+-- House
+---------------------------------------------------------------------------
+local function renderHouse(plot: Plot)
+	local owner = plot.owner
+	local profile = owner and PlayerData.get(owner)
+	local container = plot.model and plot.model:FindFirstChild("House")
+	if not container or not profile then
+		return
+	end
+	container:ClearAllChildren()
+	local home = profile.home
+	local base = plot.origin * HOUSE_LOT
+	local height = House.draw(container, base, home.stage, owner.DisplayName)
+
+	local nextStage = Config.HomeStages[home.stage + 1]
+	local text
+	if home.readyAt then
+		text = ("🏠 %s's House\n<font color=\"#FFA94D\">🔨 Building %s...</font>"):format(owner.DisplayName, nextStage.name)
+		local scaffold = Build.part({
+			Name = "Scaffold",
+			Size = Vector3.new(36, height + 4, 20),
+			CFrame = base * CFrame.new(0, (height + 4) / 2, 10),
+			Color = Color3.fromRGB(255, 160, 40),
+			Material = Enum.Material.ForceField,
+			Transparency = 0.3,
+			CanCollide = false,
+			Parent = container,
+		})
+		scaffold.CastShadow = false
+	elseif nextStage then
+		text = ("🏠 %s's House · %d/%d\n<font color=\"#FFE066\">Next: %s · %s</font>"):format(
+			owner.DisplayName, home.stage, #Config.HomeStages, nextStage.name, Format.money(nextStage.cost))
+	else
+		text = ("👑 %s's Billionaire Palace\n<font color=\"#FFD700\">COMPLETE!</font>"):format(owner.DisplayName)
+	end
+
+	-- the build sign at the gate: hold E here to build the next stage
+	local post = Build.part({
+		Name = "HouseSign",
+		Size = Vector3.new(6, 3, 0.5),
+		CFrame = base * CFrame.new(-10, 2.8, -25.5),
+		Color = Color3.fromRGB(255, 200, 40),
+		Parent = container,
+	})
+	Build.part({ Size = Vector3.new(0.4, 1.4, 0.4), CFrame = base * CFrame.new(-10, 0.7, -25.5), Color = Color3.fromRGB(120, 80, 45), Parent = container })
+	local anchor = Build.part({
+		Name = "LabelAnchor",
+		Size = Vector3.one,
+		CFrame = base * CFrame.new(0, 1, 10),
+		Transparency = 1,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = container,
+	})
+	Build.billboard(anchor, text, Color3.fromRGB(255, 255, 255), UDim2.fromOffset(320, 84), Vector3.new(0, height + 5, 0), 400)
+	local signLabel = Build.billboard(post, "🏠 BUILD HOUSE", Color3.fromRGB(255, 230, 90), UDim2.fromOffset(180, 40), Vector3.new(0, 3, 0), 120)
+	signLabel.Name = "SignLabel"
+
+	local prompt = promptFor(post)
+	prompt.ObjectText = "Your House"
+	prompt.MaxActivationDistance = 25
+	if home.readyAt then
+		prompt.ActionText = "Under construction..."
+	elseif nextStage then
+		prompt.ActionText = ("Build %s %s"):format(nextStage.name, Format.money(nextStage.cost))
+	else
+		prompt.ActionText = "Complete!"
+	end
+	prompt.Triggered:Connect(function(player)
+		if player == plot.owner then
+			Island.HouseTriggered:Fire(player)
+		else
+			Net.notify(player, "That's not your house!", "error")
+		end
+	end)
+end
+
+---------------------------------------------------------------------------
 -- Whole plot
 ---------------------------------------------------------------------------
 local function buildPlot(plot: Plot, player: Player)
@@ -261,11 +344,11 @@ local function buildPlot(plot: Plot, player: Player)
 	buildings.Parent = model
 
 	local origin = plot.origin
-	-- plaza, path and fountain on the starter island
-	Build.disc(model, origin * CFrame.new(0, 0.15, -5), 30, 0.3, PAVING, Enum.Material.Concrete)
-	Build.part({ Size = Vector3.new(14, 0.3, 70), CFrame = origin * CFrame.new(0, 0.15, 55), Color = PAVING, Material = Enum.Material.Concrete, Parent = model })
-	Build.disc(model, origin * CFrame.new(0, 1.6, -5), 6, 1.5, Color3.fromRGB(210, 210, 215), Enum.Material.Marble)
-	Build.disc(model, origin * CFrame.new(0, 1.7, -5), 5.2, 0.3, Color3.fromRGB(70, 190, 255), Enum.Material.Glass)
+	-- path from the dock to the house
+	Build.part({ Size = Vector3.new(14, 0.3, 80), CFrame = origin * CFrame.new(0, 0.15, 52), Color = PAVING, Material = Enum.Material.Concrete, Parent = model })
+	local house = Instance.new("Model")
+	house.Name = "House"
+	house.Parent = model
 	-- wooden dock towards the hub
 	Build.part({ Size = Vector3.new(10, 1, 50), CFrame = origin * CFrame.new(0, -Config.LandHeight + 1.5, 120), Color = Color3.fromRGB(150, 105, 65), Material = Enum.Material.WoodPlanks, Parent = model })
 
@@ -318,6 +401,7 @@ local function buildPlot(plot: Plot, player: Player)
 	for _, def in Config.Buildings do
 		renderBuilding(plot, def)
 	end
+	renderHouse(plot)
 	model.Parent = workspace
 end
 
@@ -371,6 +455,13 @@ function Island.refreshZones(player: Player)
 	end
 	for _, def in Config.Buildings do
 		renderBuilding(plot, def)
+	end
+end
+
+function Island.refreshHouse(player: Player)
+	local plot = plotByPlayer[player]
+	if plot then
+		renderHouse(plot)
 	end
 end
 

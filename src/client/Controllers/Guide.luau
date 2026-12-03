@@ -34,6 +34,8 @@ local function isDone(step, data): boolean
 		return #data.pets >= step.count
 	elseif step.kind == "collect" then
 		return (data.totalEarned or 0) > 0
+	elseif step.kind == "home" then
+		return data.home.stage >= step.stage
 	end
 	return true
 end
@@ -59,6 +61,11 @@ local function costOf(step, data): number?
 		return Config.Zones[step.id].cost
 	elseif step.kind == "pet" then
 		return Config.Eggs[1].cost
+	elseif step.kind == "home" then
+		local nextStage = Config.HomeStages[data.home.stage + 1]
+		if nextStage and not data.home.readyAt then
+			return nextStage.cost
+		end
 	end
 	return nil
 end
@@ -67,7 +74,7 @@ local function welcome()
 	local card = UI.new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(560, 380),
+		Size = UDim2.fromOffset(560, 420),
 		BackgroundColor3 = UI.Colors.Panel,
 		ZIndex = 30,
 		Parent = UI.root,
@@ -77,6 +84,7 @@ local function welcome()
 		"🏗️  <b>Build</b> businesses on the white pads (hold <b>E</b>)",
 		"💰  Businesses make money - step on the <b>gold COLLECT pad</b>",
 		"⬆️  <b>Upgrade</b> buildings to earn more, unlock new areas",
+		"🏠  Spend your money building your <b>dream house</b> (+10% income per stage)",
 		"🐾  Hatch <b>pets</b> to multiply your cash",
 		"🏆  Become the richest <b>BILLIONAIRE</b> in the server!",
 	}
@@ -208,9 +216,12 @@ function Guide.start()
 			target = zone and zone:FindFirstChild("UnlockSign") :: BasePart?
 		elseif step.kind == "collect" then
 			target = collectPad
+		elseif step.kind == "home" then
+			local house = island and island:FindFirstChild("House")
+			target = house and house:FindFirstChild("HouseSign") :: BasePart?
 		end
 
-		local state = step.kind == "build" and data.buildings[step.id]
+		local state = if step.kind == "build" then data.buildings[step.id] elseif step.kind == "home" then data.home else nil
 		if state and state.readyAt then
 			hintLabel.Text = "🔨 Building... ready in " .. Format.time(state.readyAt - State.serverNow())
 		elseif step.kind == "collect" then

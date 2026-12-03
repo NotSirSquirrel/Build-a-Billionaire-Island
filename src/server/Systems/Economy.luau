@@ -31,6 +31,7 @@ function Economy.multiplier(player: Player): number
 		return 1
 	end
 	local mult = Pets.multiplier(player, profile)
+	mult *= 1 + Config.HomeBonusPerStage * profile.home.stage
 	if Monetization.has(player, "DoubleCash") then
 		mult *= 2
 	end
@@ -105,6 +106,41 @@ function Economy.upgrade(player: Player, buildingId: unknown)
 	PlayerData.markDirty(player)
 end
 
+function Economy.buildHome(player: Player)
+	local profile = PlayerData.get(player)
+	if not profile then
+		return
+	end
+	local home = profile.home
+	local nextStage = Config.HomeStages[home.stage + 1]
+	if home.readyAt then
+		Net.notify(player, "Your house is already being built!", "error")
+		return
+	end
+	if not nextStage then
+		Net.notify(player, "Your house is complete - you're a true billionaire!", "info")
+		return
+	end
+	if not PlayerData.spend(player, nextStage.cost) then
+		Net.notify(player, ("You need %s more for the %s."):format(Format.money(nextStage.cost - profile.cash), nextStage.name), "error")
+		return
+	end
+	profile.netWorth += nextStage.cost
+	local seconds = nextStage.time
+	if Monetization.has(player, "FastBuilder") then
+		seconds = math.ceil(seconds / 2)
+	end
+	if seconds <= 0 then
+		home.stage += 1
+		Net.notify(player, ("🏠 %s built! +%d%% income"):format(nextStage.name, math.floor(Config.HomeBonusPerStage * 100 + 0.5)), "success")
+	else
+		home.readyAt = os.time() + seconds
+		Net.notify(player, ("🏠 Building %s (%s)"):format(nextStage.name, Format.time(seconds)), "info")
+	end
+	Island.refreshHouse(player)
+	PlayerData.markDirty(player)
+end
+
 function Economy.unlockZone(player: Player, zoneId: unknown)
 	if typeof(zoneId) ~= "number" then
 		return
@@ -155,6 +191,18 @@ local function tick(player: Player, profile, dt: number)
 		end
 	end
 
+	local home = profile.home
+	if home.readyAt and now >= home.readyAt then
+		home.readyAt = nil
+		home.stage += 1
+		local stage = Config.HomeStages[home.stage]
+		if stage then
+			Net.notify(player, ("🏠 %s finished! +%d%% income"):format(stage.name, math.floor(Config.HomeBonusPerStage * 100 + 0.5)), "success")
+		end
+		Island.refreshHouse(player)
+		PlayerData.markDirty(player)
+	end
+
 	local income = Economy.incomePerSecond(player) * dt
 	if income <= 0 then
 		return
@@ -172,6 +220,8 @@ function Economy.start()
 	Net.on("Collect", 0.5, Economy.collect)
 	Net.on("Upgrade", 0.2, Economy.upgrade)
 	Net.on("UnlockZone", 0.5, Economy.unlockZone)
+	Net.on("BuildHome", 0.5, Economy.buildHome)
+	Island.HouseTriggered:Connect(Economy.buildHome)
 	Island.PadTriggered:Connect(Economy.upgrade)
 	Island.ZoneTriggered:Connect(Economy.unlockZone)
 	Island.CollectTouched:Connect(Economy.collect)

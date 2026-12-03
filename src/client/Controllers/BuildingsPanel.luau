@@ -19,6 +19,14 @@ function BuildingsPanel.start()
 	local rows = {}
 	local zoneRows = {}
 
+	-- your house (always first)
+	local houseRow = UI.new("Frame", { Size = UDim2.new(1, -12, 0, 96), BackgroundColor3 = Color3.fromRGB(150, 95, 30), LayoutOrder = 0, Parent = body }, { UI.corner(12), UI.stroke(Color3.fromRGB(255, 210, 80), 3) })
+	local houseTitle = UI.label({ Text = "", Size = UDim2.new(1, -220, 0, 34), Position = UDim2.fromOffset(12, 6), TextXAlignment = Enum.TextXAlignment.Left, Parent = houseRow })
+	local houseInfo = UI.label({ Text = "", Size = UDim2.new(1, -220, 0, 48), Position = UDim2.fromOffset(12, 42), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Font = Enum.Font.GothamBold, TextColor3 = Color3.fromRGB(255, 235, 190), Parent = houseRow })
+	local houseButton = UI.button({ Text = "", Size = UDim2.fromOffset(190, 64), Position = UDim2.new(1, -198, 0, 16), Parent = houseRow }, function()
+		Remotes.fire("BuildHome")
+	end)
+
 	for _, zone in Config.Zones do
 		if zone.cost > 0 then
 			local row = UI.new("Frame", { Size = UDim2.new(1, -12, 0, 64), BackgroundColor3 = Color3.fromRGB(40, 110, 140), LayoutOrder = zone.id * 100 - 50, Parent = body }, { UI.corner(12) })
@@ -55,6 +63,23 @@ function BuildingsPanel.start()
 			return
 		end
 		local now = State.serverNow()
+		local home = data.home
+		local nextStage = Config.HomeStages[home.stage + 1]
+		houseTitle.Text = ("🏠 Your House  <font color=\"#FFE066\">%d/%d</font>  <font color=\"#7CFF7C\">+%d%% income</font>"):format(
+			home.stage, #Config.HomeStages, math.floor(home.stage * Config.HomeBonusPerStage * 100 + 0.5))
+		if not nextStage then
+			houseInfo.Text = "Your Billionaire Palace is complete!"
+			houseButton.Text = "👑 DONE"
+			houseButton.BackgroundColor3 = UI.Colors.Gray
+		elseif home.readyAt then
+			houseInfo.Text = ("Building: %s"):format(nextStage.name)
+			houseButton.Text = "🔨 " .. Format.time(home.readyAt - now)
+			houseButton.BackgroundColor3 = UI.Colors.Gray
+		else
+			houseInfo.Text = ("Next: <b>%s</b> - %s"):format(nextStage.name, nextStage.description)
+			houseButton.Text = "Build " .. Format.money(nextStage.cost)
+			houseButton.BackgroundColor3 = if data.cash >= nextStage.cost then UI.Colors.Green else UI.Colors.Gray
+		end
 		for _, zone in Config.Zones do
 			local entry = zoneRows[zone.id]
 			if entry then

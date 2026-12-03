@@ -35,6 +35,7 @@ local function defaultProfile()
 		uncollected = 0,
 		buildings = buildings,
 		zonesUnlocked = 1,
+		home = { stage = 0 }, -- { stage, readyAt? }
 		pets = {}, -- array of { uid = string, id = petId }
 		equipped = {}, -- array of uids
 		nextPetUid = 1,

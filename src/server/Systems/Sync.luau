@@ -24,6 +24,7 @@ local function snapshot(player: Player, profile)
 		multiplier = Economy.multiplier(player),
 		buildings = buildings,
 		zonesUnlocked = profile.zonesUnlocked,
+		home = { stage = profile.home.stage, readyAt = profile.home.readyAt },
 		pets = profile.pets,
 		equipped = profile.equipped,
 		petSlots = Pets.slots(player),

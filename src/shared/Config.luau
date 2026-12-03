@@ -91,29 +91,61 @@ function Config.buildTime(targetLevel: number, fastBuilder: boolean): number
 end
 
 ---------------------------------------------------------------------------
+-- Your house: built in stages in the middle of the starter island.
+-- Every finished stage adds HomeBonusPerStage to all income.
+---------------------------------------------------------------------------
+Config.HomeBonusPerStage = 0.10
+Config.HomeStages = {
+	{ name = "Foundation", cost = 500, time = 0, description = "Clear the lot and pour the foundation" },
+	{ name = "Beach Cabin", cost = 3000, time = 8, description = "A cozy log cabin with a porch" },
+	{ name = "Front Garden", cost = 12000, time = 12, description = "Picket fence, flower beds, lanterns and palms" },
+	{ name = "Family House", cost = 50000, time = 15, description = "A two-storey beach house with a balcony" },
+	{ name = "Garage & Car", cost = 150000, time = 18, description = "A garage, driveway and your first sports car" },
+	{ name = "Swimming Pool", cost = 400000, time = 20, description = "Pool, sun loungers and a diving board" },
+	{ name = "Modern Villa", cost = 1500000, time = 25, description = "Glass walls, wood cladding and a roof terrace" },
+	{ name = "Infinity Pool & Gardens", cost = 5000000, time = 30, description = "Glowing pool, hedges, topiary and a fountain" },
+	{ name = "Supercar Collection", cost = 15000000, time = 35, description = "Three supercars on the driveway" },
+	{ name = "Billionaire Palace", cost = 60000000, time = 40, description = "Marble palace with a golden dome and towers" },
+	{ name = "Helipad & Helicopter", cost = 200000000, time = 45, description = "Your own helicopter on a raised helipad" },
+	{ name = "Golden Statue", cost = 1000000000, time = 60, description = "A solid gold statue of you, plus fireworks" },
+}
+
+---------------------------------------------------------------------------
 -- Guide: the "what do I do next?" goals shown at the top of the screen.
 -- kind: "build" (building reaches level), "zone" (area unlocked), "pet" (own N pets)
 ---------------------------------------------------------------------------
 Config.Guide = {
 	{ kind = "build", id = "Lemonade", level = 1, text = "Build your Lemonade Stand" },
 	{ kind = "collect", text = "Walk onto the gold pad to COLLECT your cash" },
+	{ kind = "home", stage = 1, text = "Start your house! Build the Foundation" },
 	{ kind = "build", id = "Lemonade", level = 3, text = "Upgrade the Lemonade Stand to level 3" },
+	{ kind = "home", stage = 2, text = "Build your Beach Cabin" },
 	{ kind = "build", id = "SurfShack", level = 1, text = "Build a Surf Shack" },
 	{ kind = "build", id = "IceCream", level = 1, text = "Build an Ice Cream Parlor" },
 	{ kind = "pet", count = 1, text = "Hatch a pet in the Pets menu (pets boost cash!)" },
 	{ kind = "build", id = "Cafe", level = 1, text = "Build the Beach Cafe" },
+	{ kind = "home", stage = 3, text = "Give your house a Front Garden" },
+	{ kind = "home", stage = 4, text = "Upgrade to a Family House" },
 	{ kind = "zone", id = 2, text = "Unlock Palm Bay" },
 	{ kind = "build", id = "Souvenir", level = 1, text = "Build a Souvenir Shop" },
 	{ kind = "build", id = "Seafood", level = 1, text = "Open a Seafood Restaurant" },
 	{ kind = "build", id = "Hotel", level = 1, text = "Build the Boutique Hotel" },
+	{ kind = "home", stage = 5, text = "Add a Garage & Car to your house" },
+	{ kind = "home", stage = 6, text = "Build a Swimming Pool" },
 	{ kind = "zone", id = 3, text = "Unlock Millionaire Cove" },
+	{ kind = "home", stage = 7, text = "Upgrade to a Modern Villa" },
 	{ kind = "build", id = "Marina", level = 1, text = "Build the Yacht Marina" },
 	{ kind = "build", id = "Resort", level = 1, text = "Build the Luxury Resort" },
 	{ kind = "build", id = "Mansion", level = 1, text = "Build your Billionaire Mansion" },
+	{ kind = "home", stage = 8, text = "Add an Infinity Pool & Gardens" },
+	{ kind = "home", stage = 9, text = "Buy a Supercar Collection" },
+	{ kind = "home", stage = 10, text = "Upgrade to a Billionaire Palace" },
 	{ kind = "zone", id = 4, text = "Unlock Billionaire Bay" },
 	{ kind = "build", id = "Superyacht", level = 1, text = "Buy a Superyacht" },
 	{ kind = "build", id = "PrivateJet", level = 1, text = "Buy a Private Jet" },
+	{ kind = "home", stage = 11, text = "Land a Helicopter on your Helipad" },
 	{ kind = "build", id = "GoldMansion", level = 1, text = "Build the Gold Mega Mansion" },
+	{ kind = "home", stage = 12, text = "Build your Golden Statue" },
 	{ kind = "build", id = "GoldMansion", level = 10, text = "Max out the Gold Mega Mansion - you're a BILLIONAIRE!" },
 }
 

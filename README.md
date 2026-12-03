@@ -13,6 +13,7 @@ don't need any models from Toolbox.
 | Feature | Details |
 | --- | --- |
 | Starter island + 3 unlockable areas | Starter Beach (free), Palm Bay ($25K), Millionaire Cove ($1.5M), Billionaire Bay ($500M) |
+| Your dream house | A 12-stage house in the middle of your island: construction site → beach cabin → family house → modern villa → billionaire palace, adding a garden, garage and car, pool, supercars, helipad with helicopter and a gold statue. Each stage adds +10% to all income |
 | Guided goals | A goal bar and a glowing golden beam always show what to do next, from "Build your Lemonade Stand" to "Max out the Gold Mega Mansion" |
 | 13 upgradeable buildings (+2 exclusive) | From Lemonade Stand to Superyacht, Private Jet Hangar and Gold Mega Mansion, each up to level 10, with build timers. Golden Casino needs *Premium Buildings*; VIP Sky Lounge needs *VIP* |
 | 15 collectible pets | 5 rarities across 3 eggs. Pets follow you around and add to your cash multiplier |

@@ -592,4 +592,18 @@ function Models.building(def, level: number, base: CFrame): (Model, number)
 	return model, height
 end
 
+-- shared primitives for other generators (House.luau)
+Models.prim = {
+	box = box,
+	blob = blob,
+	cyl = cyl,
+	sign = sign,
+	awning = awning,
+	windowStrip = windowStrip,
+	door = door,
+	cafeTable = cafeTable,
+	torch = torch,
+	palm = palm,
+}
+
 return Models
